@@ -1,0 +1,80 @@
+{
+  "generated_at_utc": "2026-12-26 23:02:16 UTC",
+  "source": "https://data-api.binance.vision/api/v3/klines",
+  "requested_start": "2021-01-01",
+  "note": "Apenas velas fechadas. Timestamps são o horário de abertura da vela (UTC).",
+  "series": [
+    {
+      "symbol": "BTC/USDT",
+      "timeframe": "1d",
+      "rows": 2185,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-25 00:00:00 UTC",
+      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "file": "data/BTCUSDT_1d.csv"
+    },
+    {
+      "symbol": "ETH/USDT",
+      "timeframe": "1d",
+      "rows": 2185,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-25 00:00:00 UTC",
+      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "file": "data/ETHUSDT_1d.csv"
+    },
+    {
+      "symbol": "SOL/USDT",
+      "timeframe": "1d",
+      "rows": 2185,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-25 00:00:00 UTC",
+      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "file": "data/SOLUSDT_1d.csv"
+    },
+    {
+      "symbol": "BNB/USDT",
+      "timeframe": "1d",
+      "rows": 2185,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-25 00:00:00 UTC",
+      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "file": "data/BNBUSDT_1d.csv"
+    },
+    {
+      "symbol": "BTC/USDT",
+      "timeframe": "4h",
+      "rows": 13115,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 16:00:00 UTC",
+      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "file": "data/BTCUSDT_4h.csv"
+    },
+    {
+      "symbol": "ETH/USDT",
+      "timeframe": "4h",
+      "rows": 13115,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 16:00:00 UTC",
+      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "file": "data/ETHUSDT_4h.csv"
+    },
+    {
+      "symbol": "SOL/USDT",
+      "timeframe": "4h",
+      "rows": 13115,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 16:00:00 UTC",
+      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "file": "data/SOLUSDT_4h.csv"
+    },
+    {
+      "symbol": "BNB/USDT",
+      "timeframe": "4h",
+      "rows": 13115,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 16:00:00 UTC",
+      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "file": "data/BNBUSDT_4h.csv"
+    }
+  ]
+}
