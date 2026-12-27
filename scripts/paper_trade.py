@@ -93,6 +93,15 @@ def print_status(s: dict) -> None:
         lado = "COMPRA" if o["side"] == "BUY" else "VENDA"
         print(f"  #{o['id']} {o['ts_utc']} | vela {o['candle_open_utc']} | {lado} {o['qty']:.6f} {o['symbol']} "
               f"@ {fmt(o['fill_price'], 4)} | taxa {fmt(o['fee'], 4)}")
+    ex = s.get("exchange")
+    if ex:
+        print()
+        print("Conta Testnet (fora do controle da estratégia):")
+        print(f"  USDT livre na conta: {fmt(ex['usdt_free'])} (a estratégia só usa o caixa do próprio ledger)")
+        if ex["foreign_assets"]:
+            print("  Saldos ignorados: " + ", ".join(f"{q:g} {a}" for a, q in sorted(ex["foreign_assets"].items())))
+        for w in ex["warnings"]:
+            print(f"  ATENÇÃO: {w}")
     if s["events"]:
         print()
         print("Eventos recentes:")

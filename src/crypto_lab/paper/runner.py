@@ -28,6 +28,7 @@ STRATEGIES = {
 }
 
 WEIGHT_EPS = 1e-9
+LEDGER_VERSION = "2"  # Testnet: caixa/posições vêm do ledger da estratégia, não do saldo total da conta
 MIN_TRADE_USDT = 5.0  # ignora ajustes minúsculos no simulador local
 
 
@@ -185,10 +186,17 @@ class PaperTrader:
     def ensure_initialized(self) -> None:
         st = self.store
         if not st.initialized:
+            if self.mode == "testnet":
+                self._check_testnet_capital()
             st.initialize(self.capital, self.strategy, self.mode, self.max_drawdown, self.symbols)
             st.add_event("init", f"Paper trading iniciado: {self.capital:.2f} USDT, estratégia {self.strategy}, modo {self.mode}")
+            if self.mode == "testnet":
+                st.set("ledger_version", LEDGER_VERSION)
+                st.add_event("testnet_scope", self._foreign_assets_message())
             st.commit()
             return
+        if self.mode == "testnet" and st.get("ledger_version") != LEDGER_VERSION:
+            self._migrate_to_ledger()
         if st.get("strategy") != self.strategy:
             raise RuntimeError(
                 f"O estado salvo é da estratégia '{st.get('strategy')}', mas foi pedida '{self.strategy}'. "
@@ -202,15 +210,95 @@ class PaperTrader:
         self.ensure_initialized()
 
     # ------------------------------------------------------------------ valuation
-    def _holdings(self) -> tuple[float, dict[str, float]]:
-        """Caixa e quantidades. Local: banco. Testnet: saldos reais da conta Testnet."""
-        if self.mode == "local":
-            pos = self.store.positions()
-            return self.store.get_float("cash"), {s: pos.get(s, {}).get("qty", 0.0) for s in self.symbols}
+    # ------------------------------------------------------------------ ledger (Testnet)
+    def _check_testnet_capital(self) -> None:
+        free = self.testnet.balances().get("USDT", 0.0)
+        if free + 1e-9 < self.capital:
+            raise RuntimeError(
+                f"A conta Testnet tem apenas {free:.2f} USDT livres, menos que o capital da estratégia "
+                f"({self.capital:.2f}). Use --capital menor ou recarregue a conta Testnet."
+            )
+
+    def _foreign_assets_message(self) -> str:
         bal = self.testnet.balances()
-        cash = bal.get("USDT", 0.0)
-        qty = {s: bal.get(s.split("/")[0], 0.0) for s in self.symbols}
-        return cash, qty
+        bases = {s.split("/")[0] for s in self.symbols}
+        others = {a: q for a, q in bal.items() if a != "USDT" and q > 0}
+        listed = ", ".join(f"{q:g} {a}" + ("" if a in bases else " (fora do universo)") for a, q in sorted(others.items()))
+        return (
+            f"Escopo da Testnet: a estratégia controla somente {self.capital:.2f} USDT e as posições das "
+            f"próprias ordens. Saldos pré-existentes na conta (ignorados): USDT livre {bal.get('USDT', 0.0):.2f}"
+            + (f"; {listed}" if listed else "")
+        )
+
+    def _migrate_to_ledger(self) -> None:
+        """Bancos Testnet antigos usavam o saldo total da conta; recomeça o ledger próprio com o capital inicial."""
+        st = self.store
+        if st.order_count() > 0:
+            raise RuntimeError(
+                "Este banco Testnet foi criado com a contabilidade antiga (saldo total da conta) e já tem ordens. "
+                "Rode --reset para recomeçar com o capital próprio da estratégia."
+            )
+        cap = st.get_float("initial_capital")
+        with st.conn:
+            st.set("cash", cap)
+            st.set("peak_equity", cap)
+            st.set("kill_switch", "0")
+            st.set("ledger_version", LEDGER_VERSION)
+            st.conn.execute("DELETE FROM equity_snapshots")
+            st.add_event(
+                "migration",
+                "Migrado para ledger próprio: caixa/pico/snapshots antigos (baseados no saldo total da conta) "
+                f"foram descartados; capital da estratégia = {cap:.2f} USDT.",
+            )
+            st.add_event("testnet_scope", self._foreign_assets_message())
+
+    def _apply_ledger(self, symbol: str, side: str, qty: float, cash_delta: float) -> float:
+        """Aplica um fill real ao ledger da estratégia e devolve o caixa resultante."""
+        st = self.store
+        cash = st.get_float("cash") + cash_delta
+        pos = st.positions().get(symbol, {"qty": 0.0, "cost_basis": 0.0})
+        if side == "BUY":
+            new_qty = pos["qty"] + qty
+            new_cost = pos["cost_basis"] + (-cash_delta)
+        else:
+            frac = qty / pos["qty"] if pos["qty"] > 0 else 1.0
+            new_qty = max(pos["qty"] - qty, 0.0)
+            new_cost = pos["cost_basis"] * (1 - frac)
+            if new_qty <= 1e-12:
+                new_qty, new_cost = 0.0, 0.0
+        if cash < -1e-6:
+            raise RuntimeError("Caixa do ledger negativo: rebalanceamento abortado.")
+        st.set("cash", max(cash, 0.0))
+        st.set_position(symbol, new_qty, new_cost)
+        return max(cash, 0.0)
+
+    def _holdings(self) -> tuple[float, dict[str, float]]:
+        """Caixa e quantidades da ESTRATÉGIA (ledger próprio), nunca o saldo total da conta."""
+        pos = self.store.positions()
+        return self.store.get_float("cash"), {s: pos.get(s, {}).get("qty", 0.0) for s in self.symbols}
+
+    def exchange_reconciliation(self) -> dict:
+        """Compara o ledger com a conta Testnet: saldos fora da estratégia e possíveis faltas."""
+        bal = self.testnet.balances()
+        cash, qty = self._holdings()
+        warnings: list[str] = []
+        usdt_free = bal.get("USDT", 0.0)
+        if usdt_free + 1e-6 < cash:
+            warnings.append(f"USDT livre na conta ({usdt_free:.2f}) menor que o caixa do ledger ({cash:.2f})")
+        foreign: dict[str, float] = {}
+        for s in self.symbols:
+            base = s.split("/")[0]
+            have = bal.get(base, 0.0)
+            if have + 1e-8 < qty[s]:
+                warnings.append(f"{base} na conta ({have:g}) menor que o ledger ({qty[s]:g})")
+            extra = have - qty[s]
+            if extra > 1e-12:
+                foreign[base] = extra
+        bases = {s.split("/")[0] for s in self.symbols}
+        for a, q in bal.items():
+            if a != "USDT" and a not in bases and q > 0:
+                foreign[a] = q
+        return {"usdt_free": usdt_free, "foreign_assets": foreign, "warnings": warnings}
 
     def _prices(self) -> dict[str, float]:
         if self.mode == "local":
@@ -367,29 +455,63 @@ class PaperTrader:
             rep.orders.append(rec)
             return
 
-        # Testnet
+        # Testnet: só mexe no que pertence à estratégia (ledger), nunca no saldo total da conta.
+        base = symbol.split("/")[0]
+        bal = self.testnet.balances()
+        ledger_cash, ledger_qty = self._holdings()
+        if side == "SELL":
+            qty = min(qty, ledger_qty[symbol])
+            free = bal.get(base, 0.0)
+            if free + 1e-12 < qty:
+                msg = f"{symbol} SELL: saldo na conta ({free:g} {base}) menor que o ledger; vendendo só o disponível"
+                rep.skipped.append(msg)
+                st.add_event("reconcile", msg)
+                qty = free
+        else:
+            max_cost = min(bal.get("USDT", 0.0), ledger_cash)
+            est = qty * ref_price * (1 + FEE)
+            if est > max_cost:
+                qty = max(max_cost, 0.0) / (ref_price * (1 + FEE)) * 0.999
         adj, why = self.testnet.adjust_qty(symbol, qty, ref_price)
         if adj <= 0:
             rep.skipped.append(f"{symbol} {side}: {why}")
             return
-        cid = f"pt{candle_key.replace('-', '').replace(' ', '').replace(':', '')}{symbol.split('/')[0]}{side[0]}"
+        cid = f"pt{candle_key.replace('-', '').replace(' ', '').replace(':', '')}{base}{side[0]}"
         resp = self.testnet.market_order(symbol, side, adj, client_order_id=cid)
         fills = resp.get("fills", [])
         exec_qty = float(resp.get("executedQty", adj))
+        if exec_qty <= 0:
+            rep.skipped.append(f"{symbol} {side}: ordem sem execução (status={resp.get('status')})")
+            return
         quote = float(resp.get("cummulativeQuoteQty", exec_qty * ref_price))
-        avg = quote / exec_qty if exec_qty else ref_price
-        fee_usdt = 0.0
+        avg = quote / exec_qty
+        fee_usdt = 0.0  # taxa paga em USDT (debitada do caixa)
+        fee_base = 0.0  # taxa paga no próprio ativo (reduz a quantidade recebida)
+        fee_other = 0.0  # taxa em outro ativo (ex.: BNB): estimada pela taxa padrão
         for f in fills:
             commission = float(f.get("commission", 0.0))
             asset = f.get("commissionAsset")
             if asset == "USDT":
                 fee_usdt += commission
-            elif asset == symbol.split("/")[0]:
-                fee_usdt += commission * float(f.get("price", avg))
-        cash_after, _ = self._holdings()
-        rec = dict(candle_open_utc=candle_key, symbol=symbol, side=side, qty=exec_qty, ref_price=ref_price,
-                   fill_price=avg, gross=quote, fee=fee_usdt, cash_after=cash_after, mode="testnet",
-                   note=f"orderId={resp.get('orderId')} status={resp.get('status')}")
+            elif asset == base:
+                fee_base += commission
+            elif commission > 0:
+                fee_other += float(f.get("qty", 0.0)) * float(f.get("price", avg)) * FEE
+        fee_usdt += fee_other
+        if side == "BUY":
+            ledger_delta_qty = exec_qty - fee_base
+            cash_delta = -(quote + fee_usdt)
+        else:
+            ledger_delta_qty = exec_qty + fee_base
+            cash_delta = quote - fee_usdt
+        cash_after = self._apply_ledger(symbol, side, ledger_delta_qty, cash_delta)
+        note = f"orderId={resp.get('orderId')} status={resp.get('status')}"
+        if fee_base:
+            note += f" taxa_em_{base}={fee_base:g}"
+        if fee_other:
+            note += f" taxa_em_outro_ativo_estimada={fee_other:.4f}USDT"
+        rec = dict(candle_open_utc=candle_key, symbol=symbol, side=side, qty=ledger_delta_qty, ref_price=ref_price,
+                   fill_price=avg, gross=quote, fee=fee_usdt, cash_after=cash_after, mode="testnet", note=note)
         st.add_order(**rec)
         rep.orders.append(rec)
 
@@ -405,7 +527,7 @@ class PaperTrader:
                 "price": prices[s],
                 "value": value,
                 "cost_basis": cost,
-                "pnl": (value - cost) if (self.mode == "local" and q > 0) else None,
+                "pnl": (value - cost) if q > 0 else None,
             }
         return out
 
@@ -425,6 +547,8 @@ class PaperTrader:
         st = self.store
         if not st.initialized:
             return {"initialized": False}
+        if self.mode == "testnet":
+            self.ensure_initialized()  # aplica a migração do ledger em bancos antigos
         if prices is None:
             prices = self._prices()
         cash, qty = self._holdings()
@@ -432,7 +556,7 @@ class PaperTrader:
         equity = cash + pos_value
         peak = max(st.get_float("peak_equity", equity), equity)
         initial = st.get_float("initial_capital")
-        return {
+        out = {
             "initialized": True,
             "mode": st.get("mode"),
             "strategy": st.get("strategy"),
@@ -454,3 +578,6 @@ class PaperTrader:
             "events": st.events(limit=5),
             "prices": prices,
         }
+        if self.mode == "testnet":
+            out["exchange"] = self.exchange_reconciliation()
+        return out
