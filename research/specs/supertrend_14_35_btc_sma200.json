@@ -1,0 +1,16 @@
+{
+  "name": "supertrend_14_35_btc_sma200",
+  "hypothesis": "SuperTrend com banda mais larga, apenas em regime de alta do BTC.",
+  "signal_type": "supertrend",
+  "params": {
+    "atr_window": 14,
+    "multiplier": 3.5
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

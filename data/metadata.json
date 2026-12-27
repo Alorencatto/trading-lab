@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-26 23:02:16 UTC",
+  "generated_at_utc": "2026-12-27 08:21:34 UTC",
   "source": "https://data-api.binance.vision/api/v3/klines",
   "requested_start": "2021-01-01",
   "note": "Apenas velas fechadas. Timestamps são o horário de abertura da vela (UTC).",
@@ -7,74 +7,146 @@
     {
       "symbol": "BTC/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2186,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
       "file": "data/BTCUSDT_1d.csv"
     },
     {
       "symbol": "ETH/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2186,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
       "file": "data/ETHUSDT_1d.csv"
     },
     {
       "symbol": "SOL/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2186,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
       "file": "data/SOLUSDT_1d.csv"
     },
     {
       "symbol": "BNB/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2186,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
       "file": "data/BNBUSDT_1d.csv"
+    },
+    {
+      "symbol": "LINK/USDT",
+      "timeframe": "1d",
+      "rows": 2186,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
+      "file": "data/LINKUSDT_1d.csv"
+    },
+    {
+      "symbol": "AVAX/USDT",
+      "timeframe": "1d",
+      "rows": 2186,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
+      "file": "data/AVAXUSDT_1d.csv"
+    },
+    {
+      "symbol": "ADA/USDT",
+      "timeframe": "1d",
+      "rows": 2186,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
+      "file": "data/ADAUSDT_1d.csv"
+    },
+    {
+      "symbol": "XRP/USDT",
+      "timeframe": "1d",
+      "rows": 2186,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-26 00:00:00 UTC",
+      "last_close_utc": "2026-12-26 23:59:59.999000 ",
+      "file": "data/XRPUSDT_1d.csv"
     },
     {
       "symbol": "BTC/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/BTCUSDT_4h.csv"
     },
     {
       "symbol": "ETH/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/ETHUSDT_4h.csv"
     },
     {
       "symbol": "SOL/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/SOLUSDT_4h.csv"
     },
     {
       "symbol": "BNB/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/BNBUSDT_4h.csv"
+    },
+    {
+      "symbol": "LINK/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/LINKUSDT_4h.csv"
+    },
+    {
+      "symbol": "AVAX/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/AVAXUSDT_4h.csv"
+    },
+    {
+      "symbol": "ADA/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/ADAUSDT_4h.csv"
+    },
+    {
+      "symbol": "XRP/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/XRPUSDT_4h.csv"
     }
   ]
 }

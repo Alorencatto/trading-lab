@@ -1,14 +1,16 @@
 {
-  "name": "dual_momentum_30_top2_asset_sma200_atr3",
-  "hypothesis": "Momentum semanal com filtro por ativo e stop de 3 ATR.",
-  "signal_type": "dual_momentum",
+  "name": "keltner_50_20_b25_btc_sma200",
+  "hypothesis": "Keltner mais lento, só com BTC em alta estrutural.",
+  "signal_type": "keltner_breakout",
   "params": {
-    "lookback": 30,
-    "top_k": 2
+    "ema_window": 50,
+    "atr_window": 20,
+    "band_mult": 2.5,
+    "exit_mult": 0.5
   },
-  "regime_filter": "asset_sma",
+  "regime_filter": "btc_sma",
   "regime_window": 200,
-  "atr_stop_mult": 3.0,
+  "atr_stop_mult": null,
   "atr_window": 14,
   "sizing_mode": "equal",
   "target_vol": null,

@@ -1,0 +1,18 @@
+{
+  "name": "keltner_30_14_b15_asset_sma150_invvol",
+  "hypothesis": "Keltner sensível com filtro do próprio ativo e peso inverso à volatilidade.",
+  "signal_type": "keltner_breakout",
+  "params": {
+    "ema_window": 30,
+    "atr_window": 14,
+    "band_mult": 1.5,
+    "exit_mult": 1.0
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 150,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": null,
+  "vol_window": 20
+}

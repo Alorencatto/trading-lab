@@ -30,6 +30,10 @@ class GateConfig:
     require_ex_sol_oos_beat_btc: bool = True
     require_stress_oos_beat_btc: bool = True
     require_stress_full_positive_cagr: bool = True
+    # Gates adicionais: retorno estritamente positivo (não basta perder menos que o BTC).
+    min_oos_return: float = 0.0
+    min_stress_oos_return: float = 0.0
+    min_ex_sol_oos_return: float = 0.0
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -147,6 +151,15 @@ def evaluate_spec(
     if gates.require_stress_full_positive_cagr and not stress_full["cagr_pct"] > 0:
         failed.append(f"CAGR do período completo com custos 2x não é positivo: {stress_full['cagr_pct']}%")
 
+    if not oos["total_return_pct"] > gates.min_oos_return:
+        failed.append(f"retorno no OOS não é positivo: {oos['total_return_pct']}% <= {gates.min_oos_return}%")
+    if not stress_oos["total_return_pct"] > gates.min_stress_oos_return:
+        failed.append(
+            f"retorno no OOS com custos 2x não é positivo: {stress_oos['total_return_pct']}% <= {gates.min_stress_oos_return}%"
+        )
+    if not ex_oos["total_return_pct"] > gates.min_ex_sol_oos_return:
+        failed.append(f"retorno no OOS sem SOL não é positivo: {ex_oos['total_return_pct']}% <= {gates.min_ex_sol_oos_return}%")
+
     score = research_score(oos, btc_oos, full, ex_oos, stress_oos, wf_summary)
 
     out = {
@@ -233,3 +246,22 @@ def btc_reference(data: dict[str, pd.DataFrame]) -> dict:
     full = btc_buy_hold(data, TRAIN_START, None)
     _, eq = _metrics({BTC: df}, buy_and_hold_targets(df, BTC), TRAIN_START, None, seed={BTC: 1.0})
     return {"name": "Buy & Hold BTC", "train": train, "oos": oos, "full": full, "_equity_full": eq}
+
+
+def cross_universe_eval(spec: StrategySpec, ext_data: dict[str, pd.DataFrame]) -> dict:
+    """Validação cruzada no universo estendido (8 pares). Não altera os gates,
+    que continuam decididos no universo core de 4 pares."""
+    targets = generate_targets(spec, ext_data)
+    train, _ = _metrics(ext_data, targets, TRAIN_START, TRAIN_END)
+    oos, _ = _metrics(ext_data, targets, OOS_START, None)
+    full, _ = _metrics(ext_data, targets, TRAIN_START, None)
+    return {
+        "symbols": list(ext_data.keys()),
+        "ext8_train_return": train["total_return_pct"],
+        "ext8_train_sharpe": train["sharpe"],
+        "ext8_oos_return": oos["total_return_pct"],
+        "ext8_oos_sharpe": oos["sharpe"],
+        "ext8_oos_dd": oos["max_drawdown_pct"],
+        "ext8_full_return": full["total_return_pct"],
+        "ext8_oos_trades": oos["trades"],
+    }

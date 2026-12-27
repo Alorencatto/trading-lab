@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from crypto_lab.data import SYMBOLS, load_ohlcv
+from crypto_lab.data import EXTENDED_SYMBOLS, SYMBOLS, load_ohlcv
 from crypto_lab.research.dsl import SpecValidationError, StrategySpec, validate_spec
 from crypto_lab.research.evaluator import GateConfig, btc_reference, evaluate_baseline_donchian, evaluate_spec
 
@@ -74,11 +74,52 @@ SYSTEMATIC_BATCH: list[dict] = [
           "donchian", {"entry_window": 100, "exit_window": 40}, regime_filter="btc_sma", regime_window=200),
     _spec("ema_30_120_btc_sma200_atr3", "Tendência por médias com regime BTC e proteção por stop ATR.",
           "ema_cross", {"fast": 30, "slow": 120}, regime_filter="btc_sma", regime_window=200, atr_stop_mult=3.0),
+    _spec("keltner_20_14_b2_x0", "Rompimento do canal de Keltner captura expansão de volatilidade a favor da tendência.",
+          "keltner_breakout", {"ema_window": 20, "atr_window": 14, "band_mult": 2.0, "exit_mult": 0.0}),
+    _spec("keltner_50_20_b25_btc_sma200", "Keltner mais lento, só com BTC em alta estrutural.",
+          "keltner_breakout", {"ema_window": 50, "atr_window": 20, "band_mult": 2.5, "exit_mult": 0.5},
+          regime_filter="btc_sma", regime_window=200),
+    _spec("keltner_30_14_b15_asset_sma150_invvol", "Keltner sensível com filtro do próprio ativo e peso inverso à volatilidade.",
+          "keltner_breakout", {"ema_window": 30, "atr_window": 14, "band_mult": 1.5, "exit_mult": 1.0},
+          regime_filter="asset_sma", regime_window=150, sizing_mode="inv_vol"),
+    _spec("keltner_40_20_b2_atr3", "Keltner com stop chandelier de 3 ATR para cortar falsos rompimentos.",
+          "keltner_breakout", {"ema_window": 40, "atr_window": 20, "band_mult": 2.0, "exit_mult": 0.0}, atr_stop_mult=3.0),
+    _spec("supertrend_10_3", "SuperTrend clássico segue tendências e sai quando o preço cruza a banda ATR.",
+          "supertrend", {"atr_window": 10, "multiplier": 3.0}),
+    _spec("supertrend_14_35_btc_sma200", "SuperTrend com banda mais larga, apenas em regime de alta do BTC.",
+          "supertrend", {"atr_window": 14, "multiplier": 3.5}, regime_filter="btc_sma", regime_window=200),
+    _spec("supertrend_20_4_asset_sma200", "SuperTrend lento filtrado pela tendência do próprio ativo, menos whipsaws.",
+          "supertrend", {"atr_window": 20, "multiplier": 4.0}, regime_filter="asset_sma", regime_window=200),
+    _spec("supertrend_10_25_invvol_tv60", "SuperTrend mais reativo com risco balanceado por volatilidade inversa.",
+          "supertrend", {"atr_window": 10, "multiplier": 2.5}, sizing_mode="inv_vol", target_vol=0.60),
+    _spec("squeeze_20_2_p30", "Compressão de volatilidade (squeeze de Bollinger) precede rompimentos direcionais.",
+          "vol_compression_breakout", {"bb_window": 20, "bb_mult": 2.0, "squeeze_pct": 30, "squeeze_lookback": 100, "squeeze_recent": 5}),
+    _spec("squeeze_20_2_p25_btc_sma200_atr3", "Squeeze + rompimento só em regime de alta do BTC, com trailing stop de 3 ATR.",
+          "vol_compression_breakout", {"bb_window": 20, "bb_mult": 2.0, "squeeze_pct": 25, "squeeze_lookback": 120, "squeeze_recent": 6},
+          regime_filter="btc_sma", regime_window=200, atr_stop_mult=3.0),
+    _spec("squeeze_30_25_p40_asset_sma150", "Squeeze mais longo, filtro de tendência do ativo.",
+          "vol_compression_breakout", {"bb_window": 30, "bb_mult": 2.5, "squeeze_pct": 40, "squeeze_lookback": 150, "squeeze_recent": 8},
+          regime_filter="asset_sma", regime_window=150),
+    _spec("squeeze_20_2_p35_invvol", "Squeeze com peso inverso à volatilidade para não concentrar risco em ativos voláteis.",
+          "vol_compression_breakout", {"bb_window": 20, "bb_mult": 2.0, "squeeze_pct": 35, "squeeze_lookback": 100, "squeeze_recent": 5},
+          sizing_mode="inv_vol"),
+    _spec("donchian_20_10_btc_sma100_invvol", "Rompimento clássico com regime BTC rápido e risco balanceado.",
+          "donchian", {"entry_window": 20, "exit_window": 10}, regime_filter="btc_sma", regime_window=100, sizing_mode="inv_vol"),
+    _spec("ema_20_80_btc_sma150_atr25", "Tendência por médias com regime BTC e stop de 2,5 ATR.",
+          "ema_cross", {"fast": 20, "slow": 80}, regime_filter="btc_sma", regime_window=150, atr_stop_mult=2.5),
+    _spec("dual_momentum_45_top2_btc_sma200_atr3", "Momentum semanal top 2 com regime BTC e stop ATR.",
+          "dual_momentum", {"lookback": 45, "top_k": 2}, regime_filter="btc_sma", regime_window=200, atr_stop_mult=3.0),
+    _spec("rsi4_reversion_asset_sma100", "Reversão de curto prazo em ativos acima da própria SMA100.",
+          "rsi_reversion", {"rsi_period": 4, "entry_rsi": 20, "exit_rsi": 65}, regime_filter="asset_sma", regime_window=100),
 ]
 
 
 def load_data() -> dict[str, pd.DataFrame]:
     return {s: load_ohlcv(s, "1d") for s in SYMBOLS}
+
+
+def load_extended_data() -> dict[str, pd.DataFrame]:
+    return {s: load_ohlcv(s, "1d") for s in EXTENDED_SYMBOLS}
 
 
 def append_experiment(record: dict, path: Path) -> None:

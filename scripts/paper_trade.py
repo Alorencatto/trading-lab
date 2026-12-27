@@ -122,6 +122,7 @@ def build_trader(args) -> PaperTrader:
         max_drawdown=args.max_drawdown,
         testnet=testnet,
         spec=spec,
+        universe=args.universe,
     )
 
 
@@ -138,6 +139,8 @@ def main() -> int:
     action.add_argument("--status", action="store_true", help="mostra o estado atual")
     action.add_argument("--loop", action="store_true", help="roda continuamente")
     action.add_argument("--reset", action="store_true", help="zera o estado local do paper trading")
+    parser.add_argument("--universe", choices=["core4", "ext8"], default="core4",
+                        help="core4 = BTC/ETH/SOL/BNB (padrão); ext8 = + LINK/AVAX/ADA/XRP (banco separado)")
     parser.add_argument("--interval-minutes", type=float, default=60.0)
     args = parser.parse_args()
 

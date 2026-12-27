@@ -19,11 +19,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from crypto_lab.paper.runner import load_dotenv  # noqa: E402
 from crypto_lab.research.dsl import save_spec, validate_spec  # noqa: E402
-from crypto_lab.research.evaluator import btc_reference, evaluate_baseline_donchian, evaluate_spec  # noqa: E402
+from crypto_lab.research.evaluator import btc_reference, cross_universe_eval, evaluate_baseline_donchian, evaluate_spec  # noqa: E402
 from crypto_lab.research.loop import (  # noqa: E402
     RESEARCH_DIR,
     RESULTS_DIR,
     load_data,
+    load_extended_data,
     read_experiments,
     run_llm_rounds,
     run_systematic,
@@ -44,9 +45,18 @@ def fmt(x, nd=2):
     return f"{x:.{nd}f}".replace(".", ",")
 
 
-def build_outputs(data) -> None:
+def build_outputs(data, ext_data=None) -> None:
     records = dedupe_latest(read_experiments(RESEARCH_DIR / "experiments.jsonl"))
     records.sort(key=lambda r: r["research_score"], reverse=True)
+    # Validação cruzada em 8 pares: todas as aprovadas + top 5 do ranking.
+    if ext_data is not None:
+        approved_names = {r["name"] for r in records if r["status"] == "APROVADA"}
+        top_names = {r["name"] for r in records[:5]}
+        for r in records:
+            if r["name"] in approved_names | top_names:
+                r["cross_universe"] = cross_universe_eval(validate_spec(r["spec"]), ext_data)
+            else:
+                r.pop("cross_universe", None)
     rows = []
     for rank, r in enumerate(records, 1):
         rows.append({
@@ -76,6 +86,10 @@ def build_outputs(data) -> None:
             "wf_pct_beat_btc": r["walk_forward"]["pct_beat_btc"],
             "wf_worst_dd_pct": r["walk_forward"]["worst_dd_pct"],
             "failed_gates": " | ".join(r["failed_gates"]),
+            "ext8_train_return": r.get("cross_universe", {}).get("ext8_train_return"),
+            "ext8_oos_return": r.get("cross_universe", {}).get("ext8_oos_return"),
+            "ext8_oos_sharpe": r.get("cross_universe", {}).get("ext8_oos_sharpe"),
+            "ext8_oos_dd": r.get("cross_universe", {}).get("ext8_oos_dd"),
         })
     pd.DataFrame(rows).to_csv(RESEARCH_DIR / "leaderboard.csv", index=False)
 
@@ -86,14 +100,16 @@ def build_outputs(data) -> None:
 
     approved = [r for r in records if r["status"] == "APROVADA"]
     rejected = [r for r in records if r["status"] == "REJEITADA"]
-    best_pool = approved or records
-    best = best_pool[0] if best_pool else None
+    best = approved[0] if approved else None
+    if best is None and (RESEARCH_DIR / "best_spec.json").exists():
+        (RESEARCH_DIR / "best_spec.json").unlink()
     if best:
         save_spec(validate_spec(best["spec"]), RESEARCH_DIR / "best_spec.json")
 
     base = evaluate_baseline_donchian(data)
     btc = btc_reference(data)
-    write_report(records, approved, rejected, base, btc, best)
+    base_ext = cross_universe_eval_baseline(ext_data) if ext_data is not None else None
+    write_report(records, approved, rejected, base, btc, best, base_ext)
     plot(records, approved, base, btc, data)
 
 
@@ -110,7 +126,24 @@ def _row(name, status, r, score=None):
     )
 
 
-def write_report(records, approved, rejected, base, btc, best) -> None:
+def cross_universe_eval_baseline(ext_data):
+    from crypto_lab.engine import run_backtest
+    from crypto_lab.strategies import donchian_targets
+    t = donchian_targets(ext_data)
+    tr = run_backtest(ext_data, t, start="2021-01-01", end="2024-12-31 23:59:59").metrics
+    oos = run_backtest(ext_data, t, start="2025-01-01").metrics
+    return {"ext8_train_return": tr["total_return_pct"], "ext8_oos_return": oos["total_return_pct"],
+            "ext8_oos_sharpe": oos["sharpe"], "ext8_oos_dd": oos["max_drawdown_pct"]}
+
+
+def _ext(r):
+    cu = r.get("cross_universe") if "cross_universe" in r else r
+    if not cu or cu.get("ext8_oos_return") is None:
+        return "— | — | —"
+    return f"{fmt(cu['ext8_oos_return'])}% | {fmt(cu['ext8_oos_sharpe'])} | {fmt(cu['ext8_oos_dd'])}%"
+
+
+def write_report(records, approved, rejected, base, btc, best, base_ext=None) -> None:
     reasons = Counter()
     for r in rejected:
         for f in r["failed_gates"]:
@@ -139,19 +172,25 @@ def write_report(records, approved, rejected, base, btc, best) -> None:
         "5. CAGR no treino sem SOL > 10%.",
         "6. OOS sem SOL supera Buy & Hold BTC em retorno.",
         "7. OOS com custos 2× supera Buy & Hold BTC, e CAGR do período completo com custos 2× > 0.",
+        "8. Retorno no OOS (2025–2026) estritamente positivo (> 0%).",
+        "9. Retorno no OOS com custos 2× estritamente positivo (> 0%).",
+        "10. Retorno no OOS sem SOL estritamente positivo (> 0%).",
+        "",
+        "Os gates são decididos no universo core de 4 pares (BTC, ETH, SOL, BNB). A validação cruzada "
+        "em 8 pares (core + LINK, AVAX, ADA, XRP) é informativa e aparece para todas as aprovadas e o top 5.",
         "",
         "O `research_score` combina Sharpe e retorno excedente no OOS, vantagem de drawdown, "
         "resultado sem SOL, stress de custos e walk-forward. Ele **não** usa o retorno do treino.",
         "",
         "## Ranking",
         "",
-        "| Estratégia | Status | Score | Treino ret. | Treino Sharpe | Treino DD | OOS ret. | OOS Sharpe | OOS DD | Ex-SOL OOS | Custos 2× OOS | WF % supera BTC |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Estratégia | Status | Score | Treino ret. | Treino Sharpe | Treino DD | OOS ret. | OOS Sharpe | OOS DD | Ex-SOL OOS | Custos 2× OOS | WF % supera BTC | 8 pares OOS ret. | 8 pares OOS Sharpe | 8 pares OOS DD |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in records:
-        lines.append(_row(r["name"], r["status"], r, r["research_score"]))
-    lines.append(_row(base["name"], "referência", base))
-    lines.append(_row(btc["name"], "referência", btc))
+        lines.append(_row(r["name"], r["status"], r, r["research_score"]) + " " + _ext(r) + " |")
+    lines.append(_row(base["name"], "referência", base) + " " + (_ext(base_ext) if base_ext else "— | — | —") + " |")
+    lines.append(_row(btc["name"], "referência", btc) + " — | — | — |")
     lines += ["", "## Aprovadas", ""]
     if approved:
         for r in approved:
@@ -164,6 +203,9 @@ def write_report(records, approved, rejected, base, btc, best) -> None:
     lines += ["", "### Motivos mais frequentes", ""]
     for reason, n in reasons.most_common():
         lines.append(f"- {reason}: {n}")
+    if best is None:
+        lines += ["", "## Melhor spec para paper trading", "",
+                  "Nenhuma estratégia aprovada nesta rodada; `research/best_spec.json` não foi gerado."]
     if best:
         lines += ["", "## Melhor spec para paper trading", "",
                   f"`research/best_spec.json` → **{best['name']}** ({best['status']}).",
@@ -231,7 +273,7 @@ def main() -> None:
         run_systematic(data)
     else:
         run_llm_rounds(data, args.rounds)
-    build_outputs(data)
+    build_outputs(data, load_extended_data())
     print(f"Leaderboard: {RESEARCH_DIR / 'leaderboard.csv'}")
     print(f"Relatório:   {RESEARCH_DIR / 'report.md'}")
     print(f"Gráfico:     {RESULTS_DIR / 'research_top_vs_baseline.png'}")

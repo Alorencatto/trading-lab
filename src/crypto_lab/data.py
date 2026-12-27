@@ -9,7 +9,9 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-SYMBOLS = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "BNB/USDT"]
+SYMBOLS = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "BNB/USDT"]  # universo core4
+EXTENDED_SYMBOLS = SYMBOLS + ["LINK/USDT", "AVAX/USDT", "ADA/USDT", "XRP/USDT"]  # universo ext8
+UNIVERSES = {"core4": SYMBOLS, "extended": EXTENDED_SYMBOLS, "ext8": EXTENDED_SYMBOLS}
 TIMEFRAMES = ["1d", "4h"]
 START = "2021-01-01"
 
@@ -155,7 +157,7 @@ def describe_cache(data_dir: Path = DATA_DIR) -> list[dict]:
     """Intervalo real (UTC) de cada arquivo em cache."""
     info = []
     for tf in TIMEFRAMES:
-        for sym in SYMBOLS:
+        for sym in EXTENDED_SYMBOLS:
             path = cache_path(sym, tf, data_dir)
             if not path.exists():
                 continue

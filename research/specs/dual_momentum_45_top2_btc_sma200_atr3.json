@@ -1,0 +1,16 @@
+{
+  "name": "dual_momentum_45_top2_btc_sma200_atr3",
+  "hypothesis": "Momentum semanal top 2 com regime BTC e stop ATR.",
+  "signal_type": "dual_momentum",
+  "params": {
+    "lookback": 45,
+    "top_k": 2
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "atr_stop_mult": 3.0,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

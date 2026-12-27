@@ -1,0 +1,16 @@
+{
+  "name": "supertrend_10_25_invvol_tv60",
+  "hypothesis": "SuperTrend mais reativo com risco balanceado por volatilidade inversa.",
+  "signal_type": "supertrend",
+  "params": {
+    "atr_window": 10,
+    "multiplier": 2.5
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": 0.6,
+  "vol_window": 20
+}

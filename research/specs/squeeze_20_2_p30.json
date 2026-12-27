@@ -1,0 +1,19 @@
+{
+  "name": "squeeze_20_2_p30",
+  "hypothesis": "Compressão de volatilidade (squeeze de Bollinger) precede rompimentos direcionais.",
+  "signal_type": "vol_compression_breakout",
+  "params": {
+    "bb_window": 20,
+    "bb_mult": 2.0,
+    "squeeze_pct": 30.0,
+    "squeeze_lookback": 100,
+    "squeeze_recent": 5
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

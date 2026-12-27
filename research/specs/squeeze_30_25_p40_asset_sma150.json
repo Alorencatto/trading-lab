@@ -1,0 +1,19 @@
+{
+  "name": "squeeze_30_25_p40_asset_sma150",
+  "hypothesis": "Squeeze mais longo, filtro de tendência do ativo.",
+  "signal_type": "vol_compression_breakout",
+  "params": {
+    "bb_window": 30,
+    "bb_mult": 2.5,
+    "squeeze_pct": 40.0,
+    "squeeze_lookback": 150,
+    "squeeze_recent": 8
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 150,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

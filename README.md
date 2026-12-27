@@ -270,3 +270,37 @@ python scripts/paper_trade.py --spec research/specs/donchian_20_10_btc_sma200.js
 Cada spec promovido usa um banco próprio em `paper_state/` (por exemplo
 `paper_trading_dual_momentum_30_top2_asset_sma200_atr3.db`), sem mexer no paper
 trading das estratégias baseline.
+
+## Atualização do Research Loop: gates mais rígidos, novas famílias e 8 pares
+
+### Gates adicionais
+
+Além dos gates anteriores, uma estratégia só é `APROVADA` se:
+
+- o retorno no OOS (2025–2026) for estritamente positivo;
+- o retorno no OOS com custos 2× for estritamente positivo;
+- o retorno no OOS sem SOL for estritamente positivo.
+
+Assim, perder menos que o Buy & Hold BTC não basta mais.
+
+### Novas famílias de sinal
+
+- `keltner_breakout`: entra quando o fechamento rompe EMA + `band_mult` × ATR; sai abaixo da EMA ou de EMA − `exit_mult` × ATR.
+- `supertrend`: SuperTrend por ATR (`atr_window`, `multiplier`); comprado enquanto a tendência é de alta, caixa quando vira.
+- `vol_compression_breakout`: entra quando a largura das bandas de Bollinger esteve recentemente abaixo de um percentil (`squeeze_pct`) e o fechamento rompe a banda superior; sai abaixo da banda média ou pelo stop ATR opcional.
+
+Todas usam apenas velas fechadas e são executadas na abertura seguinte.
+
+### Universo de 8 pares
+
+`scripts/download_data.py` baixa por padrão os 8 pares (`--universe extended`): BTC, ETH, SOL, BNB, LINK, AVAX, ADA e XRP. Use `--universe core4` para baixar só os 4 originais.
+
+Os gates continuam sendo decididos no universo core de 4 pares. Para todas as aprovadas e o top 5, o loop também roda a validação cruzada nos 8 pares e registra `ext8_train_return`, `ext8_oos_return`, `ext8_oos_sharpe` e `ext8_oos_dd` no leaderboard e no relatório.
+
+### Paper trading com 8 pares
+
+```bash
+python scripts/paper_trade.py --universe ext8 --strategy research_best --once
+```
+
+O padrão é `--universe core4`, que mantém os bancos existentes. O universo `ext8` usa um banco separado em `paper_state/`.

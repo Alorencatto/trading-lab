@@ -173,3 +173,130 @@ def test_llm_round_mocked(tmp_path):
 
 def test_extract_json_plain():
     assert loop_mod.extract_json('texto {"a": 1} fim') == {"a": 1}
+
+
+# ---------------------------------------------------------------- upgrades
+from crypto_lab.research.evaluator import cross_universe_eval  # noqa: E402
+from crypto_lab.research.signals import (  # noqa: E402
+    keltner_signal,
+    supertrend_signal,
+    vol_compression_signal,
+)
+
+NEW_FAMILIES = {
+    "keltner_breakout": {"ema_window": 20, "atr_window": 14, "band_mult": 2.0, "exit_mult": 0.5},
+    "supertrend": {"atr_window": 10, "multiplier": 3.0},
+    "vol_compression_breakout": {"bb_window": 20, "bb_mult": 2.0, "squeeze_pct": 30,
+                                 "squeeze_lookback": 100, "squeeze_recent": 5},
+}
+
+
+def _family_signal(df, st, p):
+    if st == "keltner_breakout":
+        return keltner_signal(df, p["ema_window"], p["atr_window"], p["band_mult"], p["exit_mult"])
+    if st == "supertrend":
+        return supertrend_signal(df, p["atr_window"], p["multiplier"])
+    return vol_compression_signal(df, p["bb_window"], p["bb_mult"], p["squeeze_pct"],
+                                  p["squeeze_lookback"], p["squeeze_recent"])
+
+
+@pytest.mark.parametrize("st", list(NEW_FAMILIES))
+def test_new_families_valid_and_binary(st):
+    spec = validate_spec(base_spec(signal_type=st, params=NEW_FAMILIES[st]))
+    data = make_data(end="2024-12-31")
+    sig = _family_signal(data["BTC/USDT"], st, spec.params)
+    assert set(sig.unique()) <= {0.0, 1.0}
+    w = generate_targets(spec, data)
+    assert (w >= 0).all().all() and (w.sum(axis=1) <= 1 + 1e-9).all()
+
+
+@pytest.mark.parametrize("st", list(NEW_FAMILIES))
+def test_new_families_no_lookahead(st):
+    data = make_data(end="2024-12-31")
+    df = data["ETH/USDT"]
+    p = NEW_FAMILIES[st]
+    full = _family_signal(df, st, p)
+    cut = 700
+    trunc = _family_signal(df.iloc[:cut], st, p)
+    pd.testing.assert_series_equal(full.iloc[:cut], trunc, check_names=False)
+    df2 = df.copy()
+    for col in ("open", "high", "low", "close"):
+        df2.iloc[cut:, df2.columns.get_loc(col)] *= 0.4
+    changed = _family_signal(df2, st, p)
+    pd.testing.assert_series_equal(full.iloc[:cut], changed.iloc[:cut], check_names=False)
+    # também no nível do portfólio com regime e stop
+    spec = validate_spec(base_spec(signal_type=st, params=p, regime_filter="btc_sma", atr_stop_mult=3.0))
+    w_full = generate_targets(spec, data)
+    w_trunc = generate_targets(spec, {s: d.iloc[:cut] for s, d in data.items()})
+    pd.testing.assert_frame_equal(w_full.iloc[:cut], w_trunc)
+
+
+@pytest.mark.parametrize("st,bad", [
+    ("keltner_breakout", {"ema_window": 20, "atr_window": 14, "band_mult": 9.0, "exit_mult": 0.5}),
+    ("supertrend", {"atr_window": 10, "multiplier": 0.5}),
+    ("vol_compression_breakout", {"bb_window": 20, "bb_mult": 2.0, "squeeze_pct": 90,
+                                  "squeeze_lookback": 100, "squeeze_recent": 5}),
+    ("supertrend", {"atr_window": 10}),
+])
+def test_new_families_reject_invalid(st, bad):
+    with pytest.raises(SpecValidationError):
+        validate_spec(base_spec(signal_type=st, params=bad))
+
+
+def test_supertrend_follows_trend():
+    n = 200
+    idx = pd.date_range("2022-01-01", periods=n, freq="1D", tz="UTC")
+    close = np.concatenate([np.linspace(100, 300, 120), np.linspace(295, 120, 80)])
+    df = pd.DataFrame({"open": close, "high": close * 1.01, "low": close * 0.99, "close": close, "volume": 1.0}, index=idx)
+    sig = supertrend_signal(df, 10, 3.0)
+    assert sig.iloc[110] == 1.0
+    assert sig.iloc[-1] == 0.0
+
+
+def test_tighter_positive_oos_gates():
+    g = GateConfig()
+    assert g.min_oos_return == 0.0 and g.min_stress_oos_return == 0.0 and g.min_ex_sol_oos_return == 0.0
+    data = make_data()
+    # Queda persistente a partir de 2025 para garantir retornos OOS negativos.
+    for s_ in SYMBOLS:
+        df = data[s_]
+        mask = df.index >= pd.Timestamp("2025-01-01", tz="UTC")
+        k = np.arange(mask.sum())
+        factor = np.exp(-0.004 * k)
+        for col in ("open", "high", "low", "close"):
+            df.loc[mask, col] = df.loc[mask, col].to_numpy() * factor
+    # Estratégia que perde no OOS deve falhar explicitamente nos novos gates quando o OOS é negativo.
+    found = False
+    for st, p in [("donchian", {"entry_window": 20, "exit_window": 10}),
+                  ("ema_cross", {"fast": 10, "slow": 50}),
+                  ("supertrend", {"atr_window": 10, "multiplier": 3.0})]:
+        r = evaluate_spec(validate_spec(base_spec(signal_type=st, params=p)), data)
+        checks = [
+            (r["oos"]["total_return_pct"], "retorno no OOS não é positivo"),
+            (r["stress_2x"]["oos"]["total_return_pct"], "retorno no OOS com custos 2x não é positivo"),
+            (r["ex_sol"]["oos"]["total_return_pct"], "retorno no OOS sem SOL não é positivo"),
+        ]
+        for value, msg in checks:
+            present = any(f.startswith(msg) for f in r["failed_gates"])
+            assert present == (not value > 0)
+            found = found or present
+        if r["failed_gates"]:
+            assert r["status"] == "REJEITADA"
+    assert found
+
+
+def test_cross_universe_eight_pairs():
+    data = make_data(end="2026-06-30")
+    ext = dict(data)
+    rng = np.random.default_rng(3)
+    for k, s in enumerate(["LINK/USDT", "AVAX/USDT", "ADA/USDT", "XRP/USDT"]):
+        idx = data["BTC/USDT"].index
+        close = 10 * (1 + k) * np.exp(np.cumsum(rng.normal(0.001, 0.04, len(idx))))
+        ext[s] = pd.DataFrame({"open": close, "high": close * 1.02, "low": close * 0.98, "close": close, "volume": 1.0}, index=idx)
+    assert len(ext) == 8
+    spec = validate_spec(base_spec(signal_type="dual_momentum", params={"lookback": 30, "top_k": 3}))
+    cu = cross_universe_eval(spec, ext)
+    assert cu["symbols"] == list(ext.keys())
+    for key in ("ext8_train_return", "ext8_oos_return", "ext8_oos_sharpe", "ext8_oos_dd"):
+        assert isinstance(cu[key], float)
+    assert cu["ext8_oos_dd"] <= 0

@@ -9,7 +9,9 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from crypto_lab.data import DATA_DIR, SYMBOLS, load_ohlcv, update_cache
+from crypto_lab.data import DATA_DIR, EXTENDED_SYMBOLS, SYMBOLS, load_ohlcv, update_cache
+
+PAPER_UNIVERSES = {"core4": SYMBOLS, "ext8": EXTENDED_SYMBOLS}
 from crypto_lab.paper.broker import FEE, SLIPPAGE, LocalSimulator, TestnetClient, fetch_live_prices
 from crypto_lab.paper.store import PaperStore, utc_now_str
 from crypto_lab.strategies import donchian_targets, mean_reversion_targets, momentum_rotation_targets
@@ -110,10 +112,11 @@ class CycleReport:
     initial_capital: float = 0.0
 
 
-def refresh_data(timeframe: str, data_dir: Path = DATA_DIR) -> dict[str, pd.DataFrame]:
-    for s in SYMBOLS:
+def refresh_data(timeframe: str, data_dir: Path = DATA_DIR, symbols: list[str] | None = None) -> dict[str, pd.DataFrame]:
+    symbols = symbols or SYMBOLS
+    for s in symbols:
         update_cache(s, timeframe, data_dir)
-    return {s: load_ohlcv(s, timeframe, data_dir) for s in SYMBOLS}
+    return {s: load_ohlcv(s, timeframe, data_dir) for s in symbols}
 
 
 def latest_common_candle(data: dict[str, pd.DataFrame]) -> pd.Timestamp:
@@ -121,6 +124,7 @@ def latest_common_candle(data: dict[str, pd.DataFrame]) -> pd.Timestamp:
 
 
 def compute_targets(strategy: str, data: dict[str, pd.DataFrame], candle: pd.Timestamp, spec=None) -> dict[str, float]:
+    SYMBOLS = list(data.keys())
     if spec is not None:
         from crypto_lab.research.signals import generate_targets
 
@@ -147,7 +151,12 @@ class PaperTrader:
         slippage: float = SLIPPAGE,
         testnet: TestnetClient | None = None,
         spec=None,
+        universe: str = "core4",
     ):
+        if universe not in PAPER_UNIVERSES:
+            raise ValueError(f"universe deve ser um de {sorted(PAPER_UNIVERSES)}")
+        self.universe = universe
+        self.symbols = list(PAPER_UNIVERSES[universe])
         self.spec = spec
         if spec is not None:
             strategy = f"research:{spec.slug}"
@@ -166,6 +175,8 @@ class PaperTrader:
         self.sim = LocalSimulator(fee, slippage)
         self.testnet = testnet
         tag = spec.slug if spec is not None else None
+        if universe != "core4":
+            tag = f"{tag}_{universe}" if tag else universe
         self.store = PaperStore(db_path_for(mode, state_dir, tag))
         if mode == "testnet" and testnet is None:
             raise RuntimeError("Cliente Testnet não configurado.")
@@ -174,7 +185,7 @@ class PaperTrader:
     def ensure_initialized(self) -> None:
         st = self.store
         if not st.initialized:
-            st.initialize(self.capital, self.strategy, self.mode, self.max_drawdown, SYMBOLS)
+            st.initialize(self.capital, self.strategy, self.mode, self.max_drawdown, self.symbols)
             st.add_event("init", f"Paper trading iniciado: {self.capital:.2f} USDT, estratégia {self.strategy}, modo {self.mode}")
             st.commit()
             return
@@ -195,23 +206,23 @@ class PaperTrader:
         """Caixa e quantidades. Local: banco. Testnet: saldos reais da conta Testnet."""
         if self.mode == "local":
             pos = self.store.positions()
-            return self.store.get_float("cash"), {s: pos.get(s, {}).get("qty", 0.0) for s in SYMBOLS}
+            return self.store.get_float("cash"), {s: pos.get(s, {}).get("qty", 0.0) for s in self.symbols}
         bal = self.testnet.balances()
         cash = bal.get("USDT", 0.0)
-        qty = {s: bal.get(s.split("/")[0], 0.0) for s in SYMBOLS}
+        qty = {s: bal.get(s.split("/")[0], 0.0) for s in self.symbols}
         return cash, qty
 
     def _prices(self) -> dict[str, float]:
         if self.mode == "local":
-            return fetch_live_prices(SYMBOLS)
-        return self.testnet.prices(SYMBOLS)
+            return fetch_live_prices(self.symbols)
+        return self.testnet.prices(self.symbols)
 
     # ------------------------------------------------------------------ cycle
     def run_cycle(self, data: dict[str, pd.DataFrame] | None = None, prices: dict[str, float] | None = None) -> CycleReport:
         self.ensure_initialized()
         st = self.store
         if data is None:
-            data = refresh_data(self.timeframe, self.data_dir)
+            data = refresh_data(self.timeframe, self.data_dir, self.symbols)
         candle = latest_common_candle(data)
         step = pd.Timedelta(days=1) if self.timeframe == "1d" else pd.Timedelta(hours=4)
         candle_key = candle.strftime("%Y-%m-%d %H:%M:%S")
@@ -220,7 +231,7 @@ class PaperTrader:
         targets = compute_targets(self.strategy, data, candle, self.spec)
         if prices is None:
             prices = self._prices()
-        closes = {s: float(data[s].loc[candle, "close"]) for s in SYMBOLS}
+        closes = {s: float(data[s].loc[candle, "close"]) for s in self.symbols}
 
         rep = CycleReport(
             mode=self.mode,
@@ -232,7 +243,7 @@ class PaperTrader:
             closes=closes,
             initial_capital=st.get_float("initial_capital"),
         )
-        rep.signals = {s: ("COMPRADO" if targets[s] > WEIGHT_EPS else "CAIXA") for s in SYMBOLS}
+        rep.signals = {s: ("COMPRADO" if targets[s] > WEIGHT_EPS else "CAIXA") for s in self.symbols}
 
         if st.is_processed(candle_key):
             rep.already_processed = True
@@ -240,7 +251,7 @@ class PaperTrader:
             return rep
 
         cash, qty = self._holdings()
-        pos_value = sum(qty[s] * prices[s] for s in SYMBOLS)
+        pos_value = sum(qty[s] * prices[s] for s in self.symbols)
         equity = cash + pos_value
         peak = max(st.get_float("peak_equity", equity), equity)
         dd = equity / peak - 1 if peak > 0 else 0.0
@@ -256,17 +267,17 @@ class PaperTrader:
             notify("[crypto-trading-lab] " + msg)
 
         prev_targets = st.targets()
-        changed = any(abs(targets[s] - prev_targets.get(s, 0.0)) > WEIGHT_EPS for s in SYMBOLS)
+        changed = any(abs(targets[s] - prev_targets.get(s, 0.0)) > WEIGHT_EPS for s in self.symbols)
 
         try:
             st.conn.execute("BEGIN")
             if changed:
                 self._rebalance(rep, targets, prices, cash, qty, equity, kill, candle_key)
-                for s in SYMBOLS:
+                for s in self.symbols:
                     st.set_target(s, targets[s])
             # Reavaliação após as ordens
             cash2, qty2 = self._holdings()
-            pos_value2 = sum(qty2[s] * prices[s] for s in SYMBOLS)
+            pos_value2 = sum(qty2[s] * prices[s] for s in self.symbols)
             equity2 = cash2 + pos_value2
             peak2 = max(peak, equity2)
             dd2 = equity2 / peak2 - 1 if peak2 > 0 else 0.0
@@ -293,10 +304,10 @@ class PaperTrader:
 
     def _rebalance(self, rep, targets, prices, cash, qty, equity, kill, candle_key) -> None:
         st = self.store
-        desired_qty = {s: targets[s] * equity / prices[s] for s in SYMBOLS}
+        desired_qty = {s: targets[s] * equity / prices[s] for s in self.symbols}
 
         # 1) Vendas (sempre permitidas, inclusive com kill switch)
-        for s in SYMBOLS:
+        for s in self.symbols:
             if targets[s] <= WEIGHT_EPS and qty[s] > 0:
                 q_sell = qty[s]
             elif qty[s] > desired_qty[s] * (1 + 1e-9) and (qty[s] - desired_qty[s]) * prices[s] >= MIN_TRADE_USDT:
@@ -309,7 +320,7 @@ class PaperTrader:
 
         # 2) Compras
         buys = []
-        for s in SYMBOLS:
+        for s in self.symbols:
             if targets[s] > WEIGHT_EPS and desired_qty[s] > qty[s] * (1 + 1e-9):
                 q_buy = desired_qty[s] - qty[s]
                 if q_buy * prices[s] < MIN_TRADE_USDT:
@@ -385,7 +396,7 @@ class PaperTrader:
     def _position_view(self, qty: dict[str, float], prices: dict[str, float]) -> dict[str, dict]:
         pos = self.store.positions()
         out = {}
-        for s in SYMBOLS:
+        for s in self.symbols:
             q = qty.get(s, 0.0)
             cost = pos.get(s, {}).get("cost_basis", 0.0)
             value = q * prices[s]
@@ -401,7 +412,7 @@ class PaperTrader:
     def _fill_valuation(self, rep: CycleReport, prices: dict[str, float]) -> None:
         st = self.store
         cash, qty = self._holdings()
-        pos_value = sum(qty[s] * prices[s] for s in SYMBOLS)
+        pos_value = sum(qty[s] * prices[s] for s in self.symbols)
         equity = cash + pos_value
         peak = max(st.get_float("peak_equity", equity), equity)
         rep.cash, rep.equity, rep.peak = cash, equity, peak
@@ -417,7 +428,7 @@ class PaperTrader:
         if prices is None:
             prices = self._prices()
         cash, qty = self._holdings()
-        pos_value = sum(qty[s] * prices[s] for s in SYMBOLS)
+        pos_value = sum(qty[s] * prices[s] for s in self.symbols)
         equity = cash + pos_value
         peak = max(st.get_float("peak_equity", equity), equity)
         initial = st.get_float("initial_capital")

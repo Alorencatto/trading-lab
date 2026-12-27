@@ -1,0 +1,16 @@
+{
+  "name": "donchian_20_10_btc_sma100_invvol",
+  "hypothesis": "Rompimento clássico com regime BTC rápido e risco balanceado.",
+  "signal_type": "donchian",
+  "params": {
+    "entry_window": 20,
+    "exit_window": 10
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 100,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": null,
+  "vol_window": 20
+}

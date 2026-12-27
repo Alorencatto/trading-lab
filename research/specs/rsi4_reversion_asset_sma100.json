@@ -1,0 +1,17 @@
+{
+  "name": "rsi4_reversion_asset_sma100",
+  "hypothesis": "Reversão de curto prazo em ativos acima da própria SMA100.",
+  "signal_type": "rsi_reversion",
+  "params": {
+    "rsi_period": 4,
+    "entry_rsi": 20.0,
+    "exit_rsi": 65.0
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 100,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

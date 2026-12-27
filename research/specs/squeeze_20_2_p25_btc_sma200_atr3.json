@@ -1,0 +1,19 @@
+{
+  "name": "squeeze_20_2_p25_btc_sma200_atr3",
+  "hypothesis": "Squeeze + rompimento só em regime de alta do BTC, com trailing stop de 3 ATR.",
+  "signal_type": "vol_compression_breakout",
+  "params": {
+    "bb_window": 20,
+    "bb_mult": 2.0,
+    "squeeze_pct": 25.0,
+    "squeeze_lookback": 120,
+    "squeeze_recent": 6
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "atr_stop_mult": 3.0,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

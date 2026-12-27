@@ -11,7 +11,10 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-SIGNAL_TYPES = ("donchian", "ema_cross", "rsi_reversion", "dual_momentum")
+SIGNAL_TYPES = (
+    "donchian", "ema_cross", "rsi_reversion", "dual_momentum",
+    "keltner_breakout", "supertrend", "vol_compression_breakout",
+)
 REGIME_FILTERS = ("none", "asset_sma", "btc_sma")
 SIZING_MODES = ("equal", "inv_vol")
 
@@ -32,7 +35,24 @@ PARAM_BOUNDS: dict[str, dict[str, tuple[float, float, type]]] = {
     },
     "dual_momentum": {
         "lookback": (10, 180, int),
-        "top_k": (1, 3, int),
+        "top_k": (1, 4, int),
+    },
+    "keltner_breakout": {
+        "ema_window": (10, 100, int),
+        "atr_window": (7, 40, int),
+        "band_mult": (1.0, 4.0, float),
+        "exit_mult": (0.0, 4.0, float),
+    },
+    "supertrend": {
+        "atr_window": (5, 40, int),
+        "multiplier": (1.5, 6.0, float),
+    },
+    "vol_compression_breakout": {
+        "bb_window": (10, 60, int),
+        "bb_mult": (1.5, 3.0, float),
+        "squeeze_pct": (5, 50, float),
+        "squeeze_lookback": (50, 250, int),
+        "squeeze_recent": (1, 20, int),
     },
 }
 

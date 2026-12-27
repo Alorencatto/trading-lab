@@ -1,0 +1,18 @@
+{
+  "name": "keltner_40_20_b2_atr3",
+  "hypothesis": "Keltner com stop chandelier de 3 ATR para cortar falsos rompimentos.",
+  "signal_type": "keltner_breakout",
+  "params": {
+    "ema_window": 40,
+    "atr_window": 20,
+    "band_mult": 2.0,
+    "exit_mult": 0.0
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": 3.0,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

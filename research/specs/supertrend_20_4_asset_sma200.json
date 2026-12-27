@@ -1,0 +1,16 @@
+{
+  "name": "supertrend_20_4_asset_sma200",
+  "hypothesis": "SuperTrend lento filtrado pela tendência do próprio ativo, menos whipsaws.",
+  "signal_type": "supertrend",
+  "params": {
+    "atr_window": 20,
+    "multiplier": 4.0
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

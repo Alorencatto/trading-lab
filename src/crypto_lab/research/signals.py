@@ -22,6 +22,94 @@ def atr_wilder(df: pd.DataFrame, window: int = 14) -> pd.Series:
     return tr.ewm(alpha=1 / window, adjust=False, min_periods=window).mean()
 
 
+def keltner_signal(df: pd.DataFrame, ema_window: int, atr_window: int, band_mult: float, exit_mult: float) -> pd.Series:
+    """Entra quando o fechamento rompe a banda superior (EMA + band_mult × ATR).
+    Sai quando o fechamento fica abaixo da EMA ou da banda de saída (EMA - exit_mult × ATR);
+    exit_mult = 0 equivale a sair abaixo da própria EMA."""
+    close = df["close"]
+    ema = close.ewm(span=ema_window, adjust=False, min_periods=ema_window).mean()
+    atr = atr_wilder(df, atr_window)
+    upper = ema + band_mult * atr
+    exit_line = ema - exit_mult * atr
+    c, e, u, x = close.to_numpy(), ema.to_numpy(), upper.to_numpy(), exit_line.to_numpy()
+    out = np.zeros(len(df))
+    st = 0
+    for i in range(len(df)):
+        if np.isnan(u[i]) or np.isnan(x[i]):
+            out[i] = 0
+            continue
+        if st == 0:
+            if c[i] > u[i]:
+                st = 1
+        elif c[i] < e[i] or c[i] < x[i]:
+            st = 0
+        out[i] = st
+    return pd.Series(out, index=df.index)
+
+
+def supertrend_signal(df: pd.DataFrame, atr_window: int, multiplier: float) -> pd.Series:
+    """SuperTrend clássico. Tendência +1 (comprado) ou -1 (caixa).
+    As bandas finais só usam dados até a vela atual; a virada depende do fechamento de t."""
+    hl2 = ((df["high"] + df["low"]) / 2).to_numpy()
+    atr = atr_wilder(df, atr_window).to_numpy()
+    close = df["close"].to_numpy()
+    n = len(df)
+    out = np.zeros(n)
+    upper = np.full(n, np.nan)
+    lower = np.full(n, np.nan)
+    trend = 1
+    started = False
+    for i in range(n):
+        if np.isnan(atr[i]):
+            continue
+        bu = hl2[i] + multiplier * atr[i]
+        bl = hl2[i] - multiplier * atr[i]
+        if not started:
+            upper[i], lower[i] = bu, bl
+            trend = 1 if close[i] > bu else -1
+            started = True
+        else:
+            upper[i] = bu if (bu < upper[i - 1] or close[i - 1] > upper[i - 1]) else upper[i - 1]
+            lower[i] = bl if (bl > lower[i - 1] or close[i - 1] < lower[i - 1]) else lower[i - 1]
+            if trend == -1 and close[i] > upper[i]:
+                trend = 1
+            elif trend == 1 and close[i] < lower[i]:
+                trend = -1
+        out[i] = 1.0 if trend == 1 else 0.0
+    return pd.Series(out, index=df.index)
+
+
+def vol_compression_signal(df: pd.DataFrame, bb_window: int, bb_mult: float, squeeze_pct: float,
+                          squeeze_lookback: int, squeeze_recent: int) -> pd.Series:
+    """Bollinger squeeze: entra quando a largura das bandas esteve, em alguma das
+    últimas `squeeze_recent` velas (incluindo a atual), abaixo do percentil
+    `squeeze_pct` da largura nas `squeeze_lookback` velas anteriores, E o fechamento
+    rompe a banda superior. Sai quando o fechamento fica abaixo da banda média.
+    O stop ATR opcional do spec funciona como trailing stop adicional."""
+    close = df["close"]
+    mid = close.rolling(bb_window, min_periods=bb_window).mean()
+    sd = close.rolling(bb_window, min_periods=bb_window).std(ddof=0)
+    upper = mid + bb_mult * sd
+    width = (2 * bb_mult * sd) / mid
+    thresh = width.shift(1).rolling(squeeze_lookback, min_periods=squeeze_lookback).quantile(squeeze_pct / 100)
+    squeezed = (width < thresh).fillna(False)
+    recent = squeezed.rolling(squeeze_recent, min_periods=1).max().fillna(0) > 0
+    c, u, m, rq = close.to_numpy(), upper.to_numpy(), mid.to_numpy(), recent.to_numpy()
+    out = np.zeros(len(df))
+    st = 0
+    for i in range(len(df)):
+        if np.isnan(u[i]) or np.isnan(m[i]):
+            out[i] = 0
+            continue
+        if st == 0:
+            if rq[i] and c[i] > u[i]:
+                st = 1
+        elif c[i] < m[i]:
+            st = 0
+        out[i] = st
+    return pd.Series(out, index=df.index)
+
+
 def _base_state(df: pd.DataFrame, spec: StrategySpec) -> pd.Series:
     p = spec.params
     close = df["close"]
@@ -47,6 +135,13 @@ def _base_state(df: pd.DataFrame, spec: StrategySpec) -> pd.Series:
                 st = 0
             out[i] = st
         return pd.Series(out, index=df.index)
+    if spec.signal_type == "keltner_breakout":
+        return keltner_signal(df, p["ema_window"], p["atr_window"], p["band_mult"], p["exit_mult"])
+    if spec.signal_type == "supertrend":
+        return supertrend_signal(df, p["atr_window"], p["multiplier"])
+    if spec.signal_type == "vol_compression_breakout":
+        return vol_compression_signal(df, p["bb_window"], p["bb_mult"], p["squeeze_pct"],
+                                      p["squeeze_lookback"], p["squeeze_recent"])
     raise ValueError(f"sinal base não suportado: {spec.signal_type}")
 
 
