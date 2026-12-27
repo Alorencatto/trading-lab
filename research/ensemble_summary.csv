@@ -1,0 +1,7 @@
+estrategia,status_gates_core4,train_return_pct,train_sharpe,train_max_dd_pct,oos_return_pct,oos_sharpe,oos_max_dd_pct,ex_sol_oos_return_pct,stress2x_oos_return_pct,ext8_oos_return_pct,ext8_oos_sharpe,ext8_oos_dd_pct,full_max_dd_pct
+ensemble_2way,APROVADA,137.28,0.996,-28.85,28.61,0.722,-12.27,32.6,25.36,6.42,0.25,-23.18,-28.85
+ensemble_3way,APROVADA,157.65,1.056,-29.52,28.73,0.69,-13.19,36.81,25.92,6.08,0.244,-23.43,-29.52
+keltner_50_20_b25_btc_sma200,APROVADA,152.38,1.012,-25.91,27.86,0.684,-11.21,45.39,26.31,6.95,0.265,-15.26,-25.91
+dual_momentum_30_top2_asset_sma200_atr3,APROVADA,105.75,0.756,-34.33,29.5,0.702,-16.59,19.01,24.5,3.55,0.216,-32.85,-37.91
+ema_10_50_btc_sma200,APROVADA,187.61,1.014,-33.25,28.86,0.613,-16.85,45.18,26.99,5.41,0.239,-25.6,-34.93
+Buy & Hold BTC,referência,223.04,0.782,-76.63,-47.35,-0.473,-65.44,,,,,,

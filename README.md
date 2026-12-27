@@ -304,3 +304,51 @@ python scripts/paper_trade.py --universe ext8 --strategy research_best --once
 ```
 
 O padrão é `--universe core4`, que mantém os bancos existentes. O universo `ext8` usa um banco separado em `paper_state/`.
+
+## LLM opcional e evolução local
+
+A chave de LLM é opcional. O modo padrão do Research Loop agora é `--mode auto`:
+
+- Se houver LLM configurado (`LLM_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, ou
+  `LLM_BASE_URL` apontando para um Ollama local, que não precisa de chave), roda
+  `--rounds` rodadas guiadas por LLM.
+- Se não houver, mostra "Nenhuma chave de LLM configurada — rodando evolução local sem API"
+  e roda `--mode evolve`: mutações locais, limitadas e determinísticas em torno das
+  melhores estratégias aprovadas (janelas, stop ATR, janela e tipo de regime, sizing),
+  sem repetir specs já presentes em `research/experiments.jsonl`.
+
+```bash
+python scripts/research_loop.py                  # auto (padrão)
+python scripts/research_loop.py --mode evolve --candidates 12 --seed 42
+python scripts/research_loop.py --mode systematic --fresh
+python scripts/research_loop.py --mode llm --rounds 5   # exige provedor; sem ele, explica como configurar
+```
+
+## Portfólio combinado (ensemble)
+
+Um ensemble combina estratégias pela média ponderada dos pesos-alvo diários de cada
+componente (pesos somando 1,0). O combinado é calculado no fechamento de `t` e
+executado na abertura de `t+1`; taxas e slippage incidem só sobre o rebalanceamento
+líquido do portfólio.
+
+```bash
+python scripts/run_ensemble.py
+```
+
+Compara `ensemble_2way` (50% keltner_50_20_b25_btc_sma200 + 50% dual_momentum_30_top2_asset_sma200_atr3)
+e `ensemble_3way` (34% keltner + 33% dual momentum + 33% ema_10_50_btc_sma200) nos universos
+core4 e ext8. Salva os dois em `research/ensembles/`, o melhor (maior Sharpe no OOS,
+desempate pelo drawdown OOS mais raso) em `research/ensemble_spec.json`, além de
+`research/ensemble_report.md`, `research/ensemble_summary.csv` e
+`results/ensemble_vs_components.png`.
+
+Paper trading do ensemble padrão:
+
+```bash
+python scripts/paper_trade.py --strategy ensemble --once
+python scripts/paper_trade.py --ensemble research/ensembles/ensemble_3way.json --once
+python scripts/paper_trade.py --strategy ensemble --universe ext8 --once
+```
+
+O ensemble usa o banco `paper_state/paper_trading_ensemble.db` (ou `paper_trading_ensemble_ext8.db`
+no universo de 8 pares; na Testnet, `paper_trading_testnet_ensemble.db`).

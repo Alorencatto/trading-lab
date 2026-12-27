@@ -23,7 +23,10 @@ from crypto_lab.research.evaluator import btc_reference, cross_universe_eval, ev
 from crypto_lab.research.loop import (  # noqa: E402
     RESEARCH_DIR,
     RESULTS_DIR,
+    choose_auto_mode,
+    detect_llm,
     load_data,
+    run_evolution,
     load_extended_data,
     read_experiments,
     run_llm_rounds,
@@ -260,7 +263,9 @@ def plot(records, approved, base, btc, data) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--mode", choices=["systematic", "llm"], default="systematic")
+    ap.add_argument("--mode", choices=["auto", "systematic", "evolve", "llm"], default="auto")
+    ap.add_argument("--candidates", type=int, default=12, help="número de mutações no modo evolve")
+    ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--fresh", action="store_true", help="apaga research/experiments.jsonl antes de rodar")
     args = ap.parse_args()
@@ -269,15 +274,31 @@ def main() -> None:
     if args.fresh and (RESEARCH_DIR / "experiments.jsonl").exists():
         (RESEARCH_DIR / "experiments.jsonl").unlink()
     data = load_data()
-    if args.mode == "systematic":
+    mode = args.mode
+    cfg = detect_llm()
+    if mode == "auto":
+        mode = choose_auto_mode(cfg)
+        if mode == "llm":
+            print(f"LLM detectado ({cfg['provider']}, modelo {cfg['model']}) — rodando {args.rounds} rodadas guiadas por LLM.")
+        else:
+            print("Nenhuma chave de LLM configurada — rodando evolução local sem API")
+    if mode == "systematic":
         run_systematic(data)
+    elif mode == "evolve":
+        run_evolution(data, args.candidates, seed=args.seed)
     else:
+        if cfg is None:
+            print("Erro: --mode llm exige um provedor de LLM. Configure LLM_API_KEY (ou OPENROUTER_API_KEY / "
+                  "OPENAI_API_KEY) no .env, ou LLM_BASE_URL=http://localhost:11434/v1 para Ollama local. "
+                  "Sem chave, use --mode auto (cai para evolução local) ou --mode evolve.")
+            return 2
         run_llm_rounds(data, args.rounds)
     build_outputs(data, load_extended_data())
     print(f"Leaderboard: {RESEARCH_DIR / 'leaderboard.csv'}")
     print(f"Relatório:   {RESEARCH_DIR / 'report.md'}")
     print(f"Gráfico:     {RESULTS_DIR / 'research_top_vs_baseline.png'}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

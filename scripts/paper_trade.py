@@ -103,7 +103,16 @@ def print_status(s: dict) -> None:
 
 def build_trader(args) -> PaperTrader:
     spec = None
-    ref = args.spec or ("research_best" if args.strategy == "research_best" else None)
+    if args.ensemble or args.strategy == "ensemble":
+        from crypto_lab.research.ensemble import load_ensemble
+        epath = Path(args.ensemble) if args.ensemble else ROOT / "research" / "ensemble_spec.json"
+        if not epath.is_absolute() and not epath.exists():
+            epath = ROOT / epath
+        spec = load_ensemble(epath)
+        print(f"Usando ensemble: {spec.name} (" + ", ".join(f"{w:.0%} {s.name}" for s, w in spec.components) + ")")
+    ref = None if spec is not None else (args.spec or ("research_best" if args.strategy == "research_best" else None))
+    if spec is None:
+      ref = args.spec or ("research_best" if args.strategy == "research_best" else None)
     if ref:
         from crypto_lab.paper.runner import resolve_research_spec
         spec = resolve_research_spec(ref)
@@ -129,7 +138,9 @@ def build_trader(args) -> PaperTrader:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["local", "testnet"], default="local")
-    parser.add_argument("--strategy", choices=sorted(STRATEGIES) + ["research_best"], default="donchian_1d")
+    parser.add_argument("--strategy", choices=sorted(STRATEGIES) + ["research_best", "ensemble"], default="donchian_1d")
+    parser.add_argument("--ensemble", default=None, nargs="?", const="research/ensemble_spec.json",
+                        help="portfólio combinado: caminho do JSON (padrão research/ensemble_spec.json)")
     parser.add_argument("--spec", default=None,
                         help="estratégia do Research Loop: caminho .json, nome salvo em research/specs/ ou research_best")
     parser.add_argument("--capital", type=float, default=10_000.0)

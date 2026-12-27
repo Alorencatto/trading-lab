@@ -126,10 +126,12 @@ def latest_common_candle(data: dict[str, pd.DataFrame]) -> pd.Timestamp:
 def compute_targets(strategy: str, data: dict[str, pd.DataFrame], candle: pd.Timestamp, spec=None) -> dict[str, float]:
     SYMBOLS = list(data.keys())
     if spec is not None:
+        from crypto_lab.research.ensemble import EnsembleSpec, generate_ensemble_targets
         from crypto_lab.research.signals import generate_targets
 
         trimmed = {s: df[df.index <= candle] for s, df in data.items()}
-        row = generate_targets(spec, trimmed).loc[candle]
+        gen = generate_ensemble_targets if isinstance(spec, EnsembleSpec) else generate_targets
+        row = gen(spec, trimmed).loc[candle]
         return {s: float(row[s]) for s in SYMBOLS}
     _, fn = STRATEGIES[strategy]
     trimmed = {s: df[df.index <= candle] for s, df in data.items()}
@@ -174,7 +176,10 @@ class PaperTrader:
         self.data_dir = data_dir
         self.sim = LocalSimulator(fee, slippage)
         self.testnet = testnet
-        tag = spec.slug if spec is not None else None
+        tag = None
+        if spec is not None:
+            from crypto_lab.research.ensemble import EnsembleSpec
+            tag = "ensemble" if isinstance(spec, EnsembleSpec) else spec.slug
         if universe != "core4":
             tag = f"{tag}_{universe}" if tag else universe
         self.store = PaperStore(db_path_for(mode, state_dir, tag))

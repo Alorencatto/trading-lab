@@ -70,12 +70,14 @@ def evaluate_spec(
     data: dict[str, pd.DataFrame],
     gates: GateConfig | None = None,
     keep_equity: bool = False,
+    target_fn=None,
 ) -> dict:
+    """target_fn(spec, data) -> pesos-alvo; padrão generate_targets. Usado por ensembles."""
     gates = gates or GateConfig()
     last = min(df.index[-1] for df in data.values())
     symbols = list(data.keys())
 
-    targets = generate_targets(spec, data)
+    targets = (target_fn or generate_targets)(spec, data)
     train, _ = _metrics(data, targets, TRAIN_START, TRAIN_END)
     oos, eq_oos = _metrics(data, targets, OOS_START, None)
     full, eq_full = _metrics(data, targets, TRAIN_START, None)
@@ -117,7 +119,7 @@ def evaluate_spec(
     # Ex-SOL
     ex_symbols = [s for s in symbols if s != "SOL/USDT"]
     ex_data = _subset(data, ex_symbols)
-    ex_targets = generate_targets(spec, ex_data)
+    ex_targets = (target_fn or generate_targets)(spec, ex_data)
     ex_train, _ = _metrics(ex_data, ex_targets, TRAIN_START, TRAIN_END)
     ex_oos, _ = _metrics(ex_data, ex_targets, OOS_START, None)
 
@@ -248,10 +250,10 @@ def btc_reference(data: dict[str, pd.DataFrame]) -> dict:
     return {"name": "Buy & Hold BTC", "train": train, "oos": oos, "full": full, "_equity_full": eq}
 
 
-def cross_universe_eval(spec: StrategySpec, ext_data: dict[str, pd.DataFrame]) -> dict:
+def cross_universe_eval(spec: StrategySpec, ext_data: dict[str, pd.DataFrame], target_fn=None) -> dict:
     """Validação cruzada no universo estendido (8 pares). Não altera os gates,
     que continuam decididos no universo core de 4 pares."""
-    targets = generate_targets(spec, ext_data)
+    targets = (target_fn or generate_targets)(spec, ext_data)
     train, _ = _metrics(ext_data, targets, TRAIN_START, TRAIN_END)
     oos, _ = _metrics(ext_data, targets, OOS_START, None)
     full, _ = _metrics(ext_data, targets, TRAIN_START, None)

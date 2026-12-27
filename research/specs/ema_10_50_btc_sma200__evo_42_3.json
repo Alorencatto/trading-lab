@@ -1,0 +1,16 @@
+{
+  "name": "ema_10_50_btc_sma200__evo_42_3",
+  "hypothesis": "Mutação local (regime_window) de ema_10_50_btc_sma200.",
+  "signal_type": "ema_cross",
+  "params": {
+    "fast": 10,
+    "slow": 50
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 150,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}
