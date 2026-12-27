@@ -177,10 +177,27 @@ python scripts/paper_trade.py --mode testnet --status
 
 No modo testnet, os sinais vêm dos dados públicos de mercado, e as ordens a
 mercado são enviadas para a conta Testnet (`POST /api/v3/order`), respeitando os
-filtros `LOT_SIZE` e `MIN_NOTIONAL` do par. Caixa e posições são lidos dos saldos
-da própria conta Testnet. O registro local fica em
-`paper_state/paper_trading_testnet.db`; `--reset` limpa só esse registro, não os
-saldos da Testnet. O `.env` está no `.gitignore` e nunca deve ser commitado.
+filtros `LOT_SIZE` e `MIN_NOTIONAL` do par.
+
+**Escopo da estratégia (ledger próprio).** A estratégia controla somente o capital
+informado em `--capital` e as posições geradas pelas **próprias ordens**; ela nunca
+usa o saldo total da conta. Assim, o airdrop de criptos que a Testnet já traz não
+distorce o patrimônio nem é vendido pelo robô. Detalhes:
+
+- ao iniciar, exige USDT livre na conta ≥ `--capital` e registra os saldos
+  pré-existentes (ignorados) em `events`;
+- compras são limitadas ao menor valor entre o caixa do ledger e o USDT livre real;
+  vendas só usam a quantidade do ledger (limitada ao saldo real);
+- o ledger é atualizado com a execução real: `executedQty`, valor negociado e taxas
+  (em USDT, no próprio ativo ou estimada se paga em BNB);
+- `--status` mostra o USDT livre da conta, os saldos ignorados e avisos se a conta
+  tiver menos que o ledger (divergência de reconciliação);
+- bancos Testnet antigos (saldo total da conta) sem ordens são migrados
+  automaticamente; com ordens, peça `--reset`.
+
+O registro local fica em `paper_state/paper_trading_testnet.db`; `--reset` limpa só
+esse registro, não os saldos da Testnet. O `.env` está no `.gitignore` e nunca deve
+ser commitado.
 
 ### Notificações (opcional)
 
@@ -305,6 +322,28 @@ python scripts/paper_trade.py --universe ext8 --strategy research_best --once
 
 O padrão é `--universe core4`, que mantém os bancos existentes. O universo `ext8` usa um banco separado em `paper_state/`.
 
+### Comparativo e auditoria automática do paper trading
+
+`scripts/paper_report.py` lê todos os bancos `paper_state/*.db` em modo somente leitura, compara as estratégias lado a lado contra o **backtest sombra** (mesma janela) e o **Buy & Hold de BTC**, e audita automaticamente:
+
+- continuidade das velas processadas (sem buracos);
+- reconciliação contábil entre ordens, caixa e posições;
+- aderência de ações (`hold`/`rebalance`), pesos-alvo e posições às regras do motor;
+- atraso de execução após o fechamento da vela (`00:00 UTC`) e desvio de preço em relação à abertura teórica.
+
+```bash
+# Compara e audita todos os bancos em paper_state/ (com preço spot ao vivo)
+python scripts/paper_report.py
+
+# Modo offline (usa apenas o cache local em data/, sem acessar a rede)
+python scripts/paper_report.py --offline
+
+# Atualiza velas fechadas antes de auditar e falha (exit 1) se houver divergência grave
+python scripts/paper_report.py --refresh --strict
+```
+
+Saídas geradas em `results/`: `paper_comparison.csv`, `paper_audit_report.json` e `paper_comparison.png`.
+
 ## LLM opcional e evolução local
 
 A chave de LLM é opcional. O modo padrão do Research Loop agora é `--mode auto`:
@@ -352,3 +391,4 @@ python scripts/paper_trade.py --strategy ensemble --universe ext8 --once
 
 O ensemble usa o banco `paper_state/paper_trading_ensemble.db` (ou `paper_trading_ensemble_ext8.db`
 no universo de 8 pares; na Testnet, `paper_trading_testnet_ensemble.db`).
+
