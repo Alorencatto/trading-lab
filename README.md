@@ -445,6 +445,23 @@ Na Binance Spot, cada ordem nos pares `*/USDT` precisa ter no mínimo **5,00 USD
 - **Estratégias `top_k=2` (`equal`, 2 ativos de 50%):** ~**12,50 a 15,00 USDT** (~R$ 72–85) — ex.: `dual_momentum_90_top1_btc_sma200` (1 ativo) ou `risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1` (2 ativos iguais).
 - **Estratégias `inv_vol` ou 4 pares (`25%` por par):** ~**20 a 30 USDT** (~R$ 115–170).
 
+### Checklist antes de ligar com dinheiro real (`--confirm-live`)
+
+1. **API Key na Binance (`prd`):**
+   - **Restringir acesso apenas a IPs confiáveis** (obrigatório na Binance para habilitar trading).
+   - **Habilitar Leitura** + **Ativar trading Spot, de Margem e de Ações Tokenizadas**.
+   - **Manter desmarcados** *Habilitar Saques*, *Habilitar Saques Alpha* e *Permitir Transferência Universal*.
+   - Se marcar **Lista de Permissões do Símbolo**, inclua `BTCUSDT`, `ETHUSDT`, `SOLUSDT` e `BNBUSDT` (ou deixe desmarcada).
+2. **Saldo livre na carteira Spot:**
+   - Tenha pelo menos o valor de `--capital` (ex.: `15,00 USDT`) **livre** na carteira **Spot** (não em Earn/Futuros/ordens abertas).
+   - *(Opcional recomendado)* Deixe `~1–2 USDT` em `BNB` com a opção *Usar BNB para pagar taxas (25% de desconto)* ativada na Binance — reduz a taxa de `0,10%` para `0,075%`.
+3. **Validar antes no `--dry-run`:**
+   - Rode `--mode live --dry-run --once` e `--status` e confirme que a leitura de saldos, filtros e IP passam sem erro.
+4. **Ativar a dupla trava e rodar:**
+   - No `.env`, defina `LIVE_ENABLED=1` e confira `LIVE_MAX_CAPITAL_USDT` e `LIVE_MAX_ORDER_USDT`.
+   - Troque `--dry-run` por `--confirm-live` no comando.
+5. **Parada de emergência:** a qualquer momento, `python scripts/paper_trade.py --halt` bloqueia novas compras imediatamente.
+
 ### Comandos
 
 ```bash
