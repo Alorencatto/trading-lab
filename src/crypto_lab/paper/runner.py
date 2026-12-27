@@ -76,18 +76,22 @@ def load_dotenv(path: Path) -> None:
 
 def notify(message: str) -> None:
     """Envia para Telegram se TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID existirem; senão, no-op."""
-    token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    chat = os.environ.get("TELEGRAM_CHAT_ID")
-    if not token or not chat:
+    from crypto_lab.paper.telegram import TelegramClient, redact_token
+
+    client = TelegramClient.from_env(require_chat_id=True)
+    if client is None:
         return
     try:
-        requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat, "text": message},
-            timeout=10,
-        )
-    except requests.RequestException as exc:
-        log.warning("Falha ao enviar notificação Telegram: %s", exc)
+        client.send_message(message)
+    except Exception as exc:
+        log.warning("Falha ao enviar notificação Telegram: %s", redact_token(str(exc), client.token))
+
+
+def notify_error(context: str, error: BaseException | str) -> None:
+    """Envia alerta de falha operacional para o Telegram (se configurado)."""
+    from crypto_lab.paper.telegram import format_error_notification
+
+    notify(format_error_notification(context, error))
 
 
 @dataclass
@@ -357,7 +361,6 @@ class PaperTrader:
                    f"(patrimônio {equity:.2f}, pico {peak:.2f}). Novas compras bloqueadas.")
             st.add_event("kill_switch", msg)
             log.warning(msg)
-            notify("[crypto-trading-lab] " + msg)
 
         prev_targets = st.targets()
         changed = any(abs(targets[s] - prev_targets.get(s, 0.0)) > WEIGHT_EPS for s in self.symbols)
@@ -390,9 +393,11 @@ class PaperTrader:
 
         rep.cash, rep.equity, rep.peak, rep.drawdown, rep.kill_switch = cash2, equity2, peak2, dd2, kill
         rep.positions = self._position_view(qty2, prices)
-        if rep.orders:
-            lines = [f"{o['side']} {o['qty']:.6f} {o['symbol']} @ {o['fill_price']:.4f}" for o in rep.orders]
-            notify("[crypto-trading-lab] Ordens paper: " + "; ".join(lines))
+        from crypto_lab.paper.telegram import format_cycle_notification
+
+        cycle_msg = format_cycle_notification(rep)
+        if cycle_msg:
+            notify(cycle_msg)
         return rep
 
     def _rebalance(self, rep, targets, prices, cash, qty, equity, kill, candle_key) -> None:

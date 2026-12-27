@@ -199,11 +199,39 @@ O registro local fica em `paper_state/paper_trading_testnet.db`; `--reset` limpa
 esse registro, não os saldos da Testnet. O `.env` está no `.gitignore` e nunca deve
 ser commitado.
 
-### Notificações (opcional)
+### Notificações e Bot do Telegram (opcional)
 
-Se `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` estiverem definidos (no ambiente ou
-no `.env`), o robô envia uma mensagem quando executa ordens ou aciona o kill
-switch. Sem essas variáveis, nada é enviado.
+Com `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` configurados no `.env`, você tem **alertas automáticos** e um **bot interativo somente-leitura**:
+
+1. No Telegram, abra `@BotFather`, envie `/newbot` e copie o token para `TELEGRAM_BOT_TOKEN` no `.env`.
+2. Abra o chat do seu novo bot, clique em **Começar** (`/start`) e descubra seu `CHAT_ID`:
+   ```bash
+   python scripts/telegram_bot.py --discover-chat-id
+   ```
+3. Cole o `TELEGRAM_CHAT_ID` no `.env` e valide o envio:
+   ```bash
+   python scripts/telegram_bot.py --test
+   ```
+
+**O que é enviado automaticamente (sem precisar deixar o bot rodando):**
+- **`paper_trade.py`:** ordens executadas, avisos de ordens puladas/bloqueadas, acionamento do kill switch e **erros operacionais** (falha de rede/API). Se definir `TELEGRAM_NOTIFY_HOLD=1` no `.env`, também envia confirmação em dias sem ordens (`hold`).
+- **`paper_report.py`:** envie o comparativo consolidado (e opcionalmente o gráfico PNG) ao final da rodada diária:
+  ```bash
+  python scripts/paper_report.py --mode local --telegram --telegram-chart
+  # Ou envie apenas se houver algum AVISO ou FALHA na auditoria:
+  python scripts/paper_report.py --mode local --telegram-on-issue
+  ```
+
+**Bot interativo no celular (`--serve`):**
+```bash
+python scripts/telegram_bot.py --serve
+```
+O bot responde **apenas** ao `TELEGRAM_CHAT_ID` autorizado e é 100% somente-leitura (nunca envia ordens nem reseta bancos). Comandos no chat:
+- `/status [filtro]` — patrimônio, PnL, exposição, drawdown e posições (ex.: `/status local` ou `/status keltner`)
+- `/audit [filtro]` — auditoria completa vs. backtest sombra e Buy & Hold BTC
+- `/chart [local|testnet]` — gera e envia o gráfico PNG comparativo no chat
+- `/orders [N]` — últimas ordens executadas em todos os bancos
+- `/ping` e `/help` — healthcheck rápido e lista de comandos
 
 ### Rodar todo dia no macOS
 

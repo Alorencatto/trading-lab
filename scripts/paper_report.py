@@ -5,14 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -22,9 +19,11 @@ from crypto_lab.paper.audit import (  # noqa: E402
     StrategyAuditReport,
     audit_all,
     discover_paper_dbs,
+    plot_comparison_chart,
 )
 from crypto_lab.paper.broker import fetch_live_prices  # noqa: E402
-from crypto_lab.paper.runner import STATE_DIR  # noqa: E402
+from crypto_lab.paper.runner import STATE_DIR, load_dotenv  # noqa: E402
+from crypto_lab.paper.telegram import TelegramClient, format_audit_digest  # noqa: E402
 
 RESULTS_DIR = ROOT / "results"
 
@@ -251,92 +250,33 @@ def save_outputs(reports: list[StrategyAuditReport], out_dir: Path, price_source
     json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
 
     png_path = out_dir / "paper_comparison.png"
-    plot_comparison(reports, png_path)
+    plot_comparison_chart(reports, png_path)
     return {"csv": csv_path, "json": json_path, "png": png_path}
 
 
-def plot_comparison(reports: list[StrategyAuditReport], png_path: Path) -> None:
-    fig, ax = plt.subplots(figsize=(12, 6.5), dpi=150)
-    valid = [r for r in reports if r.snapshots_curve and r.initial_capital > 0]
-    all_candles = sorted(
-        {p["candle_open_utc"] for r in valid for p in r.snapshots_curve if p["candle_open_utc"] != "AGORA"}
-    )
-    has_now = any(p["candle_open_utc"] == "AGORA" for r in valid for p in r.snapshots_curve)
-    x_keys = ["INICIO"] + all_candles + (["AGORA"] if has_now else [])
-    x_labels = [
-        "Início" if k == "INICIO" else ("Agora" if k == "AGORA" else k[:10])
-        for k in x_keys
-    ]
-    key_idx = {k: i for i, k in enumerate(x_keys)}
-    marker = "o" if len(x_keys) <= 20 else None
-
-    for r in valid:
-        pts = [
-            (key_idx[p["candle_open_utc"]], p["paper_equity"] / r.initial_capital * 100.0, p)
-            for p in r.snapshots_curve
-            if p["candle_open_utc"] in key_idx
-        ]
-        if not pts:
-            continue
-        start_x = max(pts[0][0] - 1, 0)
-        xs = [start_x] + [pt[0] for pt in pts]
-        ys = [100.0] + [pt[1] for pt in pts]
-        line = ax.plot(
-            xs,
-            ys,
-            label=f"{short_strategy(r.strategy, 32)} ({r.mode})",
-            linewidth=2.0,
-            marker=marker,
-        )[0]
-        if all(pt[2].get("shadow_equity") is not None for pt in pts):
-            shadow_ys = [100.0] + [pt[2]["shadow_equity"] / r.initial_capital * 100.0 for pt in pts]
-            ax.plot(
-                xs,
-                shadow_ys,
-                linestyle=":",
-                linewidth=1.3,
-                color=line.get_color(),
-                alpha=0.75,
-                label=f"{short_strategy(r.strategy, 28)} [backtest]",
-            )
-
-    if valid:
-        longest = max(valid, key=lambda r: len(r.snapshots_curve))
-        b_pts = [
-            (key_idx[p["candle_open_utc"]], p["btc_equity"] / longest.initial_capital * 100.0)
-            for p in longest.snapshots_curve
-            if p["candle_open_utc"] in key_idx and p.get("btc_equity") is not None
-        ]
-        if b_pts and len(b_pts) == len(longest.snapshots_curve):
-            b_start = max(b_pts[0][0] - 1, 0)
-            ax.plot(
-                [b_start] + [pt[0] for pt in b_pts],
-                [100.0] + [pt[1] for pt in b_pts],
-                linestyle="--",
-                linewidth=1.6,
-                color="#7f7f7f",
-                marker=marker,
-                label="Buy & Hold BTC/USDT (mesma janela)",
-            )
-
-    if x_keys:
-        tick_step = max(1, len(x_keys) // 14)
-        ticks = list(range(0, len(x_keys), tick_step))
-        if ticks[-1] != len(x_keys) - 1:
-            ticks.append(len(x_keys) - 1)
-        ax.set_xticks(ticks)
-        ax.set_xticklabels([x_labels[i] for i in ticks], rotation=30, ha="right")
-
-    ax.axhline(100.0, color="black", linewidth=0.8, alpha=0.4)
-    ax.set_title("Paper Trading vs. Backtest Sombra e Buy & Hold BTC (base 100)", fontsize=12)
-    ax.set_ylabel("Patrimônio normalizado (início = 100)")
-    ax.grid(True, alpha=0.3)
-    handles, _ = ax.get_legend_handles_labels()
-    if handles:
-        ax.legend(loc="best", frameon=True, fontsize=9)
-    fig.tight_layout()
-    fig.savefig(png_path)
-    plt.close(fig)
+def send_telegram_report(
+    reports: list[StrategyAuditReport],
+    price_source: str,
+    only_issues: bool = False,
+    send_chart: bool = False,
+    saved_png: Path | None = None,
+) -> bool:
+    client = TelegramClient.from_env(require_chat_id=True)
+    if client is None:
+        print("Aviso: TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID ausentes no ambiente/.env; nada enviado ao Telegram.")
+        return False
+    digest = format_audit_digest(reports, price_source, only_issues=only_issues)
+    if digest is None:
+        return False
+    client.send_message(digest)
+    if send_chart and reports:
+        if saved_png is not None and saved_png.exists():
+            client.send_photo(saved_png, caption=f"Comparativo Paper Trading ({price_source})")
+        else:
+            with tempfile.TemporaryDirectory() as tmp:
+                p = plot_comparison_chart(reports, Path(tmp) / "paper_comparison.png")
+                client.send_photo(p, caption=f"Comparativo Paper Trading ({price_source})")
+    return True
 
 
 def main() -> int:
@@ -350,8 +290,12 @@ def main() -> int:
     parser.add_argument("--out-dir", type=Path, default=RESULTS_DIR, help="pasta para salvar CSV/JSON/PNG (padrão: results/)")
     parser.add_argument("--no-save", action="store_true", help="apenas exibe no terminal sem gravar arquivos em results/")
     parser.add_argument("--strict", action="store_true", help="retorna código de saída 1 se houver qualquer FALHA na auditoria")
+    parser.add_argument("--telegram", action="store_true", help="envia o resumo consolidado da auditoria para o Telegram")
+    parser.add_argument("--telegram-on-issue", action="store_true", help="envia ao Telegram apenas se houver AVISO ou FALHA")
+    parser.add_argument("--telegram-chart", action="store_true", help="anexa o gráfico PNG comparativo ao envio no Telegram")
     args = parser.parse_args()
 
+    load_dotenv(ROOT / ".env")
     db_paths = args.db if args.db else discover_paper_dbs(args.state_dir, mode=args.mode)
     if not db_paths:
         print(f"Nenhum banco de paper trading inicializado encontrado em: {args.state_dir}")
@@ -374,13 +318,26 @@ def main() -> int:
     print_summary_table(reports, price_source)
     print_detailed_reports(reports)
 
+    saved_png: Path | None = None
     if not args.no_save:
         saved = save_outputs(reports, args.out_dir, price_source)
+        saved_png = saved["png"]
         print(
             f"Arquivos salvos: {saved['csv'].relative_to(ROOT) if ROOT in saved['csv'].parents else saved['csv']} | "
             f"{saved['json'].relative_to(ROOT) if ROOT in saved['json'].parents else saved['json']} | "
             f"{saved['png'].relative_to(ROOT) if ROOT in saved['png'].parents else saved['png']}"
         )
+
+    if args.telegram or args.telegram_on_issue:
+        only_issues = bool(args.telegram_on_issue and not args.telegram)
+        if send_telegram_report(
+            reports,
+            price_source,
+            only_issues=only_issues,
+            send_chart=args.telegram_chart,
+            saved_png=saved_png,
+        ):
+            print("Resumo enviado ao Telegram.")
 
     if args.strict and any(r.audit_status == "FAIL" for r in reports):
         return 1

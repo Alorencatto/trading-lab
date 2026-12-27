@@ -943,3 +943,100 @@ def audit_all(
     ]
     reports.sort(key=lambda r: (r.return_pct, -r.max_drawdown_pct), reverse=True)
     return reports
+
+
+def plot_comparison_chart(reports: list[StrategyAuditReport], png_path: Path) -> Path:
+    """Gera o gráfico PNG comparando as curvas normalizadas (base 100) vs. backtest sombra e B&H BTC."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    def _short(name: str, width: int = 32) -> str:
+        clean = name.replace("research:", "")
+        return clean if len(clean) <= width else clean[: width - 1] + "…"
+
+    png_path = Path(png_path)
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(12, 6.5), dpi=150)
+    valid = [r for r in reports if r.snapshots_curve and r.initial_capital > 0]
+    all_candles = sorted(
+        {p["candle_open_utc"] for r in valid for p in r.snapshots_curve if p["candle_open_utc"] != "AGORA"}
+    )
+    has_now = any(p["candle_open_utc"] == "AGORA" for r in valid for p in r.snapshots_curve)
+    x_keys = ["INICIO"] + all_candles + (["AGORA"] if has_now else [])
+    x_labels = [
+        "Início" if k == "INICIO" else ("Agora" if k == "AGORA" else k[:10])
+        for k in x_keys
+    ]
+    key_idx = {k: i for i, k in enumerate(x_keys)}
+    marker = "o" if len(x_keys) <= 20 else None
+
+    for r in valid:
+        pts = [
+            (key_idx[p["candle_open_utc"]], p["paper_equity"] / r.initial_capital * 100.0, p)
+            for p in r.snapshots_curve
+            if p["candle_open_utc"] in key_idx
+        ]
+        if not pts:
+            continue
+        start_x = max(pts[0][0] - 1, 0)
+        xs = [start_x] + [pt[0] for pt in pts]
+        ys = [100.0] + [pt[1] for pt in pts]
+        line = ax.plot(
+            xs,
+            ys,
+            label=f"{_short(r.strategy, 32)} ({r.mode})",
+            linewidth=2.0,
+            marker=marker,
+        )[0]
+        if all(pt[2].get("shadow_equity") is not None for pt in pts):
+            shadow_ys = [100.0] + [pt[2]["shadow_equity"] / r.initial_capital * 100.0 for pt in pts]
+            ax.plot(
+                xs,
+                shadow_ys,
+                linestyle=":",
+                linewidth=1.3,
+                color=line.get_color(),
+                alpha=0.75,
+                label=f"{_short(r.strategy, 28)} [backtest]",
+            )
+
+    if valid:
+        longest = max(valid, key=lambda r: len(r.snapshots_curve))
+        b_pts = [
+            (key_idx[p["candle_open_utc"]], p["btc_equity"] / longest.initial_capital * 100.0)
+            for p in longest.snapshots_curve
+            if p["candle_open_utc"] in key_idx and p.get("btc_equity") is not None
+        ]
+        if b_pts and len(b_pts) == len(longest.snapshots_curve):
+            b_start = max(b_pts[0][0] - 1, 0)
+            ax.plot(
+                [b_start] + [pt[0] for pt in b_pts],
+                [100.0] + [pt[1] for pt in b_pts],
+                linestyle="--",
+                linewidth=1.6,
+                color="#7f7f7f",
+                marker=marker,
+                label="Buy & Hold BTC/USDT (mesma janela)",
+            )
+
+    if x_keys:
+        tick_step = max(1, len(x_keys) // 14)
+        ticks = list(range(0, len(x_keys), tick_step))
+        if ticks[-1] != len(x_keys) - 1:
+            ticks.append(len(x_keys) - 1)
+        ax.set_xticks(ticks)
+        ax.set_xticklabels([x_labels[i] for i in ticks], rotation=30, ha="right")
+
+    ax.axhline(100.0, color="black", linewidth=0.8, alpha=0.4)
+    ax.set_title("Paper Trading vs. Backtest Sombra e Buy & Hold BTC (base 100)", fontsize=12)
+    ax.set_ylabel("Patrimônio normalizado (início = 100)")
+    ax.grid(True, alpha=0.3)
+    handles, _ = ax.get_legend_handles_labels()
+    if handles:
+        ax.legend(loc="best", frameon=True, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(png_path)
+    plt.close(fig)
+    return png_path

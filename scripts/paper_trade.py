@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from crypto_lab.paper.broker import TestnetClient  # noqa: E402
-from crypto_lab.paper.runner import STATE_DIR, STRATEGIES, PaperTrader, load_dotenv  # noqa: E402
+from crypto_lab.paper.runner import STATE_DIR, STRATEGIES, PaperTrader, load_dotenv, notify_error  # noqa: E402
 
 log = logging.getLogger("paper")
 
@@ -175,10 +175,13 @@ def main() -> int:
     if not (args.once or args.status or args.loop or args.reset):
         args.once = True
 
+    ctx_label = f"paper_trade ({args.mode}/{args.spec or args.ensemble or args.strategy})"
     try:
         trader = build_trader(args)
     except Exception as exc:
         print(f"Erro: {exc}")
+        if args.once or args.loop:
+            notify_error(ctx_label, exc)
         return 2
 
     try:
@@ -197,11 +200,16 @@ def main() -> int:
             return 0
         if args.loop:
             print(f"Loop iniciado (intervalo {args.interval_minutes} min). Ctrl+C para parar.")
+            last_err_alert = 0.0
             while True:
                 try:
                     print_cycle(trader.run_cycle())
                 except Exception as exc:  # rede, API etc.: registra e tenta no próximo ciclo
                     log.exception("Erro no ciclo de paper trading: %s", exc)
+                    now_t = time.time()
+                    if now_t - last_err_alert >= 1800:
+                        notify_error(ctx_label, exc)
+                        last_err_alert = now_t
                 time.sleep(max(args.interval_minutes, 0.1) * 60)
     except KeyboardInterrupt:
         print("\nEncerrado pelo usuário.")
@@ -209,6 +217,8 @@ def main() -> int:
     except Exception as exc:
         log.exception("Falha: %s", exc)
         print(f"Erro: {exc}")
+        if args.once or args.loop:
+            notify_error(ctx_label, exc)
         return 1
     finally:
         trader.store.close()
