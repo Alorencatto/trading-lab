@@ -1,9 +1,9 @@
 # Crypto Trading Lab
 
-Laboratório de backtest para estratégias de cripto no mercado **Spot** da Binance.
+Laboratório de pesquisa, paper trading e execução controlada no mercado **Spot** da Binance.
 O objetivo é pesquisar e validar estratégias com rigor (custos reais, sem viés de
 antecipação e com separação treino/validação) **antes** de qualquer dinheiro real.
-Nada aqui envia ordens: é somente pesquisa em histórico.
+Por padrão, nada envia ordens reais: o modo `live` fica bloqueado até dupla confirmação explícita.
 
 ## Estrutura
 
@@ -421,4 +421,45 @@ python scripts/paper_trade.py --strategy ensemble --universe ext8 --once
 
 O ensemble usa o banco `paper_state/paper_trading_ensemble.db` (ou `paper_trading_ensemble_ext8.db`
 no universo de 8 pares; na Testnet, `paper_trading_testnet_ensemble.db`).
+
+## Modo de Produção — Binance Spot (`--mode live` e `--dry-run`)
+
+O cliente `LiveClient` (`src/crypto_lab/paper/live.py`) opera somente na API oficial Spot
+(`https://api.binance.com`), usando o **mesmo ledger isolado** da Fase 2 (nunca vende
+saldos pré-existentes da sua conta que não pertençam à estratégia) e 7 travas:
+
+1. **Chaves dedicadas:** `BINANCE_LIVE_API_KEY` e `BINANCE_LIVE_API_SECRET` (recusa se forem iguais às da Testnet e mascara em qualquer log).
+2. **Bloqueio de saque:** consulta `/sapi/v1/account/apiRestrictions` e **aborta** se a chave tiver `enableWithdrawals=True`.
+3. **Modo `--dry-run` (risco zero na conta real):** autentica na Binance real e valida cada ordem em `POST /api/v3/order/test` (assinatura, IP, `LOT_SIZE`, `MIN_NOTIONAL`), gravando em `paper_state/paper_trading_live_dryrun_*.db` sem gastar 1 centavo.
+4. **Dupla confirmação para dinheiro real:** exige `LIVE_ENABLED=1` no `.env` **e** `--confirm-live` na linha de comando.
+5. **Tetos financeiros rígidos:** `LIVE_MAX_CAPITAL_USDT` e `LIVE_MAX_ORDER_USDT` no `.env` (padrão `15 USDT`), além de kill switch mais curto (`--max-drawdown 0.15` = 15%).
+6. **Validação prévia contra `MIN_NOTIONAL` da Binance (`5,00 USDT` por ordem):** impede iniciar com um capital tão pequeno (ex.: R$ 10 ≈ 1,75 USDT) que falharia ao comprar ou deixaria saldo preso sem conseguir vender após uma queda.
+7. **Recuperação contra queda de rede + Parada de emergência (`--halt`):** consulta `GET /api/v3/order` por `origClientOrderId` antes de repetir qualquer ordem, e bloqueia imediatamente com `paper_trade.py --halt`.
+
+### Capital mínimo físico da Binance Spot (`MIN_NOTIONAL = 5,00 USDT`)
+
+Na Binance Spot, cada ordem nos pares `*/USDT` precisa ter no mínimo **5,00 USDT** (~R$ 29). Considerando a folga de arredondamento (`LOT_SIZE`) e de saída caso o ativo caia até o kill switch de `-15%`:
+
+- **Teste com R$ 0 de risco:** use `--mode live --dry-run` (funciona mesmo com `0 USDT` na conta).
+- **Menor capital real viável (`top_k=1`, 1 ativo por vez):** ~**6,50 a 7,00 USDT** (~R$ 37–40).
+- **Estratégias `top_k=2` (`equal`, 2 ativos de 50%):** ~**12,50 a 15,00 USDT** (~R$ 72–85) — ex.: `dual_momentum_90_top1_btc_sma200` (1 ativo) ou `risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1` (2 ativos iguais).
+- **Estratégias `inv_vol` ou 4 pares (`25%` por par):** ~**20 a 30 USDT** (~R$ 115–170).
+
+### Comandos
+
+```bash
+# 1. Validar chave real, IP e filtros no /api/v3/order/test (NÃO gasta dinheiro real)
+python scripts/paper_trade.py --mode live --dry-run --spec risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1 --capital 15 --once
+
+# 2. Operação real com teto rígido (exige LIVE_ENABLED=1 no .env + --confirm-live)
+python scripts/paper_trade.py --mode live --confirm-live --spec risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1 --capital 15 --once
+
+# 3. Conferir status e auditar junto com o paper local
+python scripts/paper_trade.py --mode live --spec risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1 --status
+python scripts/paper_report.py --mode live
+
+# 4. Parada de emergência imediata (bloqueia novas compras live) / Liberação
+python scripts/paper_trade.py --halt "Pausa manual"
+python scripts/paper_trade.py --unhalt
+```
 

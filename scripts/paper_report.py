@@ -121,7 +121,7 @@ def print_summary_table(reports: list[StrategyAuditReport], price_source: str) -
     print()
 
     header = (
-        f"{'Estratégia':<36} {'Modo':<7} {'Univ':<5} {'Velas':>5} "
+        f"{'Estratégia':<34} {'Modo':<11} {'Univ':<5} {'Velas':>5} "
         f"{'Patrimônio':>12} {'Paper':>9} {'Backtest':>9} {'Desvio':>10} "
         f"{'B&H BTC':>9} {'Max DD':>8} {'Ord':>4} {'Auditoria':<9}"
     )
@@ -129,8 +129,8 @@ def print_summary_table(reports: list[StrategyAuditReport], price_source: str) -
     print("-" * len(header))
     for r in reports:
         print(
-            f"{short_strategy(r.strategy, 36):<36} "
-            f"{r.mode:<7} "
+            f"{short_strategy(r.strategy, 34):<34} "
+            f"{r.mode:<11} "
             f"{r.universe_label:<5} "
             f"{r.processed_count:>5} "
             f"{fmt(r.equity):>12} "
@@ -284,7 +284,7 @@ def main() -> int:
     parser.add_argument("--state-dir", type=Path, default=STATE_DIR, help="pasta com os bancos *.db (padrão: paper_state/)")
     parser.add_argument("--db", type=Path, action="append", default=None, help="caminho específico de banco .db (pode repetir)")
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR, help="pasta do cache OHLCV (padrão: data/)")
-    parser.add_argument("--mode", choices=["all", "local", "testnet"], default="all")
+    parser.add_argument("--mode", choices=["all", "local", "testnet", "live", "live_dryrun"], default="all")
     parser.add_argument("--offline", action="store_true", help="não acessa a rede; usa apenas o cache local em data/")
     parser.add_argument("--refresh", action="store_true", help="atualiza o cache OHLCV antes de auditar")
     parser.add_argument("--out-dir", type=Path, default=RESULTS_DIR, help="pasta para salvar CSV/JSON/PNG (padrão: results/)")

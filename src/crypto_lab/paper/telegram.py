@@ -400,7 +400,7 @@ class TelegramBotServer:
     def _load_reports(self, filter_arg: str = "") -> tuple[list[StrategyAuditReport], str]:
         from crypto_lab.paper.audit import audit_all
 
-        mode = filter_arg.lower() if filter_arg.lower() in ("local", "testnet") else "all"
+        mode = filter_arg.lower() if filter_arg.lower() in ("local", "testnet", "live", "live_dryrun") else "all"
         data_by_tf, live_prices, price_source = _load_market_context(self.data_dir, offline=self.offline)
         reports = audit_all(
             state_dir=self.state_dir,
@@ -438,9 +438,11 @@ class TelegramBotServer:
 
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         dbs = discover_paper_dbs(self.state_dir)
+        halt_file = self.state_dir / "LIVE_HALT"
+        halt_line = f"\n*** LIVE_HALT ATIVO: {halt_file.read_text().strip()} ***" if halt_file.exists() else ""
         if not dbs:
-            return f"pong | {now_str} | 0 bancos em {self.state_dir.name}/"
-        lines = [f"pong | {now_str} | {len(dbs)} banco(s) ativo(s):"]
+            return f"pong | {now_str} | 0 bancos em {self.state_dir.name}/{halt_line}"
+        lines = [f"pong | {now_str} | {len(dbs)} banco(s) ativo(s):{halt_line}"]
         for p in dbs:
             raw = _read_raw_db(p)
             if not raw:

@@ -35,8 +35,15 @@ MIN_TRADE_USDT = 5.0  # ignora ajustes minúsculos no simulador local
 def db_path_for(mode: str, state_dir: Path = STATE_DIR, tag: str | None = None) -> Path:
     """Banco padrão (baselines) ou banco separado por estratégia promovida (tag)."""
     suffix = f"_{tag}" if tag else ""
-    name = f"paper_trading{suffix}.db" if mode == "local" else f"paper_trading_testnet{suffix}.db"
-    return state_dir / name
+    prefixes = {
+        "local": "paper_trading",
+        "testnet": "paper_trading_testnet",
+        "live_dryrun": "paper_trading_live_dryrun",
+        "live": "paper_trading_live",
+    }
+    if mode not in prefixes:
+        raise ValueError(f"mode inválido para banco: {mode!r}")
+    return state_dir / f"{prefixes[mode]}{suffix}.db"
 
 
 def resolve_research_spec(ref: str):
@@ -157,6 +164,7 @@ class PaperTrader:
         fee: float = FEE,
         slippage: float = SLIPPAGE,
         testnet: TestnetClient | None = None,
+        live=None,
         spec=None,
         universe: str = "core4",
     ):
@@ -167,8 +175,10 @@ class PaperTrader:
         self.spec = spec
         if spec is not None:
             strategy = f"research:{spec.slug}"
-        if mode not in ("local", "testnet"):
-            raise ValueError("mode deve ser 'local' ou 'testnet'")
+        if mode == "live" and live is not None and getattr(live, "dry_run", False):
+            mode = "live_dryrun"
+        if mode not in ("local", "testnet", "live", "live_dryrun"):
+            raise ValueError("mode deve ser 'local', 'testnet', 'live' ou 'live_dryrun'")
         if spec is None and strategy not in STRATEGIES:
             raise ValueError(f"estratégia inválida: {strategy}. Opções: {', '.join(STRATEGIES)}")
         if not 0 < max_drawdown < 1:
@@ -181,6 +191,8 @@ class PaperTrader:
         self.data_dir = data_dir
         self.sim = LocalSimulator(fee, slippage)
         self.testnet = testnet
+        self.live = live
+        self.broker = live if mode in ("live", "live_dryrun") else testnet
         tag = None
         if spec is not None:
             from crypto_lab.research.ensemble import EnsembleSpec
@@ -190,22 +202,41 @@ class PaperTrader:
         self.store = PaperStore(db_path_for(mode, state_dir, tag))
         if mode == "testnet" and testnet is None:
             raise RuntimeError("Cliente Testnet não configurado.")
+        if mode in ("live", "live_dryrun") and live is None:
+            raise RuntimeError("Cliente Live não configurado.")
 
     # ------------------------------------------------------------------ setup
+    def _validate_live_preflight(self, cap_to_check: float, max_dd_to_check: float) -> None:
+        from crypto_lab.paper.live import check_capital_feasibility, min_active_slot_weight
+
+        self.live.safety.assert_allowed_to_start(cap_to_check)
+        self.live.verify_key_restrictions()
+        min_slot = min_active_slot_weight(self.strategy, self.symbols, self.spec)
+        min_notional = self.live.max_min_notional(self.symbols)
+        check_capital_feasibility(cap_to_check, max_dd_to_check, min_slot, min_notional, self.strategy)
+
     def ensure_initialized(self) -> None:
         st = self.store
         if not st.initialized:
             if self.mode == "testnet":
                 self._check_testnet_capital()
+            elif self.mode in ("live", "live_dryrun"):
+                self._validate_live_preflight(self.capital, self.max_drawdown)
+                if self.mode == "live":
+                    self._check_live_capital()
             st.initialize(self.capital, self.strategy, self.mode, self.max_drawdown, self.symbols)
-            st.add_event("init", f"Paper trading iniciado: {self.capital:.2f} USDT, estratégia {self.strategy}, modo {self.mode}")
-            if self.mode == "testnet":
+            st.add_event("init", f"Operação iniciada: {self.capital:.2f} USDT, estratégia {self.strategy}, modo {self.mode}")
+            if self.mode in ("testnet", "live", "live_dryrun"):
                 st.set("ledger_version", LEDGER_VERSION)
-                st.add_event("testnet_scope", self._foreign_assets_message())
+                scope_kind = "testnet_scope" if self.mode == "testnet" else "live_scope"
+                st.add_event(scope_kind, self._foreign_assets_message())
             st.commit()
             return
         if self.mode == "testnet" and st.get("ledger_version") != LEDGER_VERSION:
             self._migrate_to_ledger()
+        if self.mode in ("live", "live_dryrun"):
+            saved_cap = st.get_float("initial_capital", self.capital)
+            self._validate_live_preflight(saved_cap, self.max_drawdown)
         if st.get("strategy") != self.strategy:
             raise RuntimeError(
                 f"O estado salvo é da estratégia '{st.get('strategy')}', mas foi pedida '{self.strategy}'. "
@@ -228,13 +259,26 @@ class PaperTrader:
                 f"({self.capital:.2f}). Use --capital menor ou recarregue a conta Testnet."
             )
 
+    def _check_live_capital(self) -> None:
+        from crypto_lab.paper.live import LiveSafetyError
+
+        free = self.live.balances().get("USDT", 0.0)
+        if free + 1e-9 < self.capital:
+            raise LiveSafetyError(
+                f"A conta Binance Spot tem apenas {free:.2f} USDT livres, menos que o capital configurado "
+                f"({self.capital:.2f} USDT). Deposite/converta USDT ou reduza --capital."
+            )
+
     def _foreign_assets_message(self) -> str:
-        bal = self.testnet.balances()
+        bal = self.broker.balances()
+        label = "Testnet" if self.mode == "testnet" else "Binance Spot"
         bases = {s.split("/")[0] for s in self.symbols}
         others = {a: q for a, q in bal.items() if a != "USDT" and q > 0}
         listed = ", ".join(f"{q:g} {a}" + ("" if a in bases else " (fora do universo)") for a, q in sorted(others.items()))
+        kind = "testnet_scope" if self.mode == "testnet" else "live_scope"
+        _ = kind
         return (
-            f"Escopo da Testnet: a estratégia controla somente {self.capital:.2f} USDT e as posições das "
+            f"Escopo {label}: a estratégia controla somente {self.capital:.2f} USDT e as posições das "
             f"próprias ordens. Saldos pré-existentes na conta (ignorados): USDT livre {bal.get('USDT', 0.0):.2f}"
             + (f"; {listed}" if listed else "")
         )
@@ -287,18 +331,20 @@ class PaperTrader:
         return self.store.get_float("cash"), {s: pos.get(s, {}).get("qty", 0.0) for s in self.symbols}
 
     def exchange_reconciliation(self) -> dict:
-        """Compara o ledger com a conta Testnet: saldos fora da estratégia e possíveis faltas."""
-        bal = self.testnet.balances()
+        """Compara o ledger com a corretora (Testnet ou Binance Spot): saldos externos e possíveis faltas."""
+        bal = self.broker.balances()
         cash, qty = self._holdings()
         warnings: list[str] = []
         usdt_free = bal.get("USDT", 0.0)
-        if usdt_free + 1e-6 < cash:
+        if self.mode != "live_dryrun" and usdt_free + 1e-6 < cash:
             warnings.append(f"USDT livre na conta ({usdt_free:.2f}) menor que o caixa do ledger ({cash:.2f})")
+        elif self.mode == "live_dryrun" and usdt_free + 1e-6 < cash:
+            warnings.append(f"[dry-run] Conta real tem {usdt_free:.2f} USDT livres (simulação usa ledger de {cash:.2f} USDT)")
         foreign: dict[str, float] = {}
         for s in self.symbols:
             base = s.split("/")[0]
             have = bal.get(base, 0.0)
-            if have + 1e-8 < qty[s]:
+            if self.mode != "live_dryrun" and have + 1e-8 < qty[s]:
                 warnings.append(f"{base} na conta ({have:g}) menor que o ledger ({qty[s]:g})")
             extra = have - qty[s]
             if extra > 1e-12:
@@ -312,7 +358,7 @@ class PaperTrader:
     def _prices(self) -> dict[str, float]:
         if self.mode == "local":
             return fetch_live_prices(self.symbols)
-        return self.testnet.prices(self.symbols)
+        return self.broker.prices(self.symbols)
 
     # ------------------------------------------------------------------ cycle
     def run_cycle(self, data: dict[str, pd.DataFrame] | None = None, prices: dict[str, float] | None = None) -> CycleReport:
@@ -465,29 +511,34 @@ class PaperTrader:
             rep.orders.append(rec)
             return
 
-        # Testnet: só mexe no que pertence à estratégia (ledger), nunca no saldo total da conta.
+        # Testnet / Live: só mexe no que pertence à estratégia (ledger), nunca no saldo total da conta.
         base = symbol.split("/")[0]
-        bal = self.testnet.balances()
+        bal = self.broker.balances()
         ledger_cash, ledger_qty = self._holdings()
         if side == "SELL":
             qty = min(qty, ledger_qty[symbol])
-            free = bal.get(base, 0.0)
-            if free + 1e-12 < qty:
-                msg = f"{symbol} SELL: saldo na conta ({free:g} {base}) menor que o ledger; vendendo só o disponível"
-                rep.skipped.append(msg)
-                st.add_event("reconcile", msg)
-                qty = free
+            if self.mode != "live_dryrun":
+                free = bal.get(base, 0.0)
+                if free + 1e-12 < qty:
+                    msg = f"{symbol} SELL: saldo na conta ({free:g} {base}) menor que o ledger; vendendo só o disponível"
+                    rep.skipped.append(msg)
+                    st.add_event("reconcile", msg)
+                    qty = free
         else:
-            max_cost = min(bal.get("USDT", 0.0), ledger_cash)
+            max_cost = ledger_cash if self.mode == "live_dryrun" else min(bal.get("USDT", 0.0), ledger_cash)
             est = qty * ref_price * (1 + FEE)
             if est > max_cost:
                 qty = max(max_cost, 0.0) / (ref_price * (1 + FEE)) * 0.999
-        adj, why = self.testnet.adjust_qty(symbol, qty, ref_price)
+        adj, why = self.broker.adjust_qty(symbol, qty, ref_price)
         if adj <= 0:
             rep.skipped.append(f"{symbol} {side}: {why}")
             return
-        cid = f"pt{candle_key.replace('-', '').replace(' ', '').replace(':', '')}{base}{side[0]}"
-        resp = self.testnet.market_order(symbol, side, adj, client_order_id=cid)
+        prefix = "lv" if self.mode in ("live", "live_dryrun") else "pt"
+        cid = f"{prefix}{candle_key.replace('-', '').replace(' ', '').replace(':', '')}{base}{side[0]}"
+        if self.mode in ("live", "live_dryrun"):
+            resp = self.live.market_order(symbol, side, adj, ref_price=ref_price, client_order_id=cid)
+        else:
+            resp = self.testnet.market_order(symbol, side, adj, client_order_id=cid)
         fills = resp.get("fills", [])
         exec_qty = float(resp.get("executedQty", adj))
         if exec_qty <= 0:
@@ -497,7 +548,7 @@ class PaperTrader:
         avg = quote / exec_qty
         fee_usdt = 0.0  # taxa paga em USDT (debitada do caixa)
         fee_base = 0.0  # taxa paga no próprio ativo (reduz a quantidade recebida)
-        fee_other = 0.0  # taxa em outro ativo (ex.: BNB): estimada pela taxa padrão
+        fee_other = 0.0  # taxa em outro ativo (ex.: BNB)
         for f in fills:
             commission = float(f.get("commission", 0.0))
             asset = f.get("commissionAsset")
@@ -506,6 +557,12 @@ class PaperTrader:
             elif asset == base:
                 fee_base += commission
             elif commission > 0:
+                if asset == "BNB" and hasattr(self.broker, "price_of"):
+                    try:
+                        fee_other += commission * float(self.broker.price_of("BNB/USDT"))
+                        continue
+                    except Exception:
+                        pass
                 fee_other += float(f.get("qty", 0.0)) * float(f.get("price", avg)) * FEE
         fee_usdt += fee_other
         if side == "BUY":
@@ -519,9 +576,9 @@ class PaperTrader:
         if fee_base:
             note += f" taxa_em_{base}={fee_base:g}"
         if fee_other:
-            note += f" taxa_em_outro_ativo_estimada={fee_other:.4f}USDT"
+            note += f" taxa_externa={fee_other:.4f}USDT"
         rec = dict(candle_open_utc=candle_key, symbol=symbol, side=side, qty=ledger_delta_qty, ref_price=ref_price,
-                   fill_price=avg, gross=quote, fee=fee_usdt, cash_after=cash_after, mode="testnet", note=note)
+                   fill_price=avg, gross=quote, fee=fee_usdt, cash_after=cash_after, mode=self.mode, note=note)
         st.add_order(**rec)
         rep.orders.append(rec)
 
@@ -588,6 +645,6 @@ class PaperTrader:
             "events": st.events(limit=5),
             "prices": prices,
         }
-        if self.mode == "testnet":
+        if self.mode in ("testnet", "live", "live_dryrun"):
             out["exchange"] = self.exchange_reconciliation()
         return out

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paper trading Spot na Binance (simulação local ou Testnet). Nunca opera dinheiro real."""
+"""Execução Spot na Binance: simulação local, Testnet ou Produção (live com travas e dry-run)."""
 from __future__ import annotations
 
 import argparse
@@ -95,8 +95,9 @@ def print_status(s: dict) -> None:
               f"@ {fmt(o['fill_price'], 4)} | taxa {fmt(o['fee'], 4)}")
     ex = s.get("exchange")
     if ex:
+        label = "Conta Testnet" if s["mode"] == "testnet" else "Conta Binance Spot"
         print()
-        print("Conta Testnet (fora do controle da estratégia):")
+        print(f"{label} (fora do controle da estratégia):")
         print(f"  USDT livre na conta: {fmt(ex['usdt_free'])} (a estratégia só usa o caixa do próprio ledger)")
         if ex["foreign_assets"]:
             print("  Saldos ignorados: " + ", ".join(f"{q:g} {a}" for a, q in sorted(ex["foreign_assets"].items())))
@@ -127,18 +128,41 @@ def build_trader(args) -> PaperTrader:
         spec = resolve_research_spec(ref)
         print(f"Usando spec do Research Loop: {spec.name}")
     testnet = None
+    live = None
     if args.mode == "testnet":
         testnet = TestnetClient(
             os.environ.get("BINANCE_TESTNET_API_KEY", ""),
             os.environ.get("BINANCE_TESTNET_API_SECRET", ""),
             base_url=os.environ.get("BINANCE_TESTNET_BASE_URL", "https://testnet.binance.vision"),
         )
+    elif args.mode == "live":
+        from crypto_lab.paper.live import LIVE_BASE_URL, LiveClient, LiveSafetyConfig
+
+        safety = LiveSafetyConfig.from_env(
+            dry_run=args.dry_run,
+            confirm_live=args.confirm_live,
+            state_dir=STATE_DIR,
+        )
+        live = LiveClient(
+            os.environ.get("BINANCE_LIVE_API_KEY", ""),
+            os.environ.get("BINANCE_LIVE_API_SECRET", ""),
+            safety=safety,
+            base_url=os.environ.get("BINANCE_LIVE_BASE_URL", LIVE_BASE_URL),
+        )
+    capital = args.capital
+    if capital is None:
+        capital = live.safety.max_capital_usdt if live is not None else 10_000.0
+    max_dd = args.max_drawdown
+    if max_dd is None:
+        max_dd = 0.15 if args.mode == "live" else 0.25
+
     return PaperTrader(
         mode=args.mode,
         strategy=args.strategy,
-        capital=args.capital,
-        max_drawdown=args.max_drawdown,
+        capital=capital,
+        max_drawdown=max_dd,
         testnet=testnet,
+        live=live,
         spec=spec,
         universe=args.universe,
     )
@@ -146,19 +170,29 @@ def build_trader(args) -> PaperTrader:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["local", "testnet"], default="local")
+    parser.add_argument("--mode", choices=["local", "testnet", "live"], default="local")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="no --mode live, valida ordens em POST /api/v3/order/test sem executar dinheiro real")
+    parser.add_argument("--confirm-live", action="store_true",
+                        help="confirmação explícita obrigatória (junto com LIVE_ENABLED=1) para enviar ordens reais")
     parser.add_argument("--strategy", choices=sorted(STRATEGIES) + ["research_best", "ensemble"], default="donchian_1d")
     parser.add_argument("--ensemble", default=None, nargs="?", const="research/ensemble_spec.json",
                         help="portfólio combinado: caminho do JSON (padrão research/ensemble_spec.json)")
     parser.add_argument("--spec", default=None,
                         help="estratégia do Research Loop: caminho .json, nome salvo em research/specs/ ou research_best")
-    parser.add_argument("--capital", type=float, default=10_000.0)
-    parser.add_argument("--max-drawdown", type=float, default=0.25, help="fração, ex.: 0.25 = 25%%")
+    parser.add_argument("--capital", type=float, default=None,
+                        help="capital inicial em USDT (padrão: 10000 em local/testnet; LIVE_MAX_CAPITAL_USDT em live)")
+    parser.add_argument("--max-drawdown", type=float, default=None,
+                        help="fração do kill switch (padrão: 0.25 em local/testnet; 0.15 em live)")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--once", action="store_true", help="processa a última vela fechada uma vez")
     action.add_argument("--status", action="store_true", help="mostra o estado atual")
     action.add_argument("--loop", action="store_true", help="roda continuamente")
-    action.add_argument("--reset", action="store_true", help="zera o estado local do paper trading")
+    action.add_argument("--reset", action="store_true", help="zera o estado local do ledger")
+    action.add_argument("--halt", nargs="?", const="Parada manual via CLI", default=None, metavar="MOTIVO",
+                        help="aciona parada de emergência do modo live (cria paper_state/LIVE_HALT)")
+    action.add_argument("--unhalt", action="store_true",
+                        help="remove a parada de emergência (paper_state/LIVE_HALT)")
     parser.add_argument("--universe", choices=["core4", "ext8"], default="core4",
                         help="core4 = BTC/ETH/SOL/BNB (padrão); ext8 = + LINK/AVAX/ADA/XRP (banco separado)")
     parser.add_argument("--interval-minutes", type=float, default=60.0)
@@ -171,6 +205,24 @@ def main() -> int:
         format="%(asctime)s %(levelname)s %(message)s",
         handlers=[logging.StreamHandler(), logging.FileHandler(STATE_DIR / "paper_trading.log")],
     )
+
+    halt_path = STATE_DIR / "LIVE_HALT"
+    if args.halt is not None:
+        from crypto_lab.paper.runner import notify
+        from crypto_lab.paper.store import utc_now_str
+
+        msg = f"{utc_now_str()} — {args.halt}"
+        halt_path.write_text(msg + "\n")
+        print(f"*** PARADA DE EMERGÊNCIA ATIVADA ({halt_path}): {msg} ***")
+        notify(f"[crypto-trading-lab] *** PARADA DE EMERGÊNCIA LIVE ATIVADA ***: {msg}")
+        return 0
+    if args.unhalt:
+        if halt_path.exists():
+            halt_path.unlink()
+            print("Parada de emergência removida (LIVE_HALT apagado).")
+        else:
+            print("Nenhuma parada de emergência estava ativa.")
+        return 0
 
     if not (args.once or args.status or args.loop or args.reset):
         args.once = True
@@ -187,10 +239,10 @@ def main() -> int:
     try:
         if args.reset:
             trader.reset()
-            print(f"Estado de paper trading ({args.mode}) zerado. Capital inicial: {fmt(args.capital)} USDT. "
-                  f"Estratégia: {args.strategy}.")
-            if args.mode == "testnet":
-                print("Obs.: o --reset limpa apenas o registro local; os saldos da conta Testnet não são alterados.")
+            print(f"Estado ({trader.mode}) zerado. Capital inicial: {fmt(trader.capital)} USDT. "
+                  f"Estratégia: {trader.strategy}.")
+            if trader.mode in ("testnet", "live", "live_dryrun"):
+                print("Obs.: o --reset limpa apenas o ledger local; os saldos na Binance não são alterados.")
             return 0
         if args.status:
             print_status(trader.status())
