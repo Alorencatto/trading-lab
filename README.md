@@ -109,3 +109,108 @@ Quando o sinal de um par está desligado, a fatia dele fica em USDT (não é red
 
 Resultados históricos não garantem resultados futuros. Use este laboratório para
 aprender e validar; não opere dinheiro real com base apenas em backtest.
+
+## Paper trading na Binance (Spot)
+
+O paper trading roda as estratégias **sem dinheiro real**. Ele lê a última vela
+**fechada**, calcula o sinal com as mesmas regras do backtest e simula as ordens
+que o backtest executaria na abertura seguinte, usando o preço spot atual.
+
+### Modo `local` (padrão, sem chave de API)
+
+- Baixa as velas fechadas (`1d`) e o preço spot atual pela API pública
+  `https://data-api.binance.vision`.
+- Guarda o estado em `paper_state/paper_trading.db` (SQLite): caixa (início em
+  10.000 USDT), posições por par, ordens simuladas, snapshots de patrimônio,
+  pesos-alvo e velas já processadas.
+- Cada compra/venda simulada paga **0,10% de taxa + 0,05% de slippage**.
+- **Idempotente:** rodar `--once` duas vezes sobre a mesma vela fechada não
+  gera ordens duplicadas.
+- Só rebalanceia quando o peso-alvo muda (igual ao backtest).
+
+```bash
+# Um ciclo: atualiza dados, avalia a última vela fechada e executa o paper rebalance
+python scripts/paper_trade.py --once
+
+# Estado atual: carteira, posições, PnL marcado a mercado, drawdown e ordens recentes
+python scripts/paper_trade.py --status
+
+# Volta ao capital inicial (apaga o histórico local do paper trading)
+python scripts/paper_trade.py --reset
+
+# Outras estratégias
+python scripts/paper_trade.py --once --strategy mean_reversion_1d
+python scripts/paper_trade.py --once --strategy momentum_weekly_1d
+
+# Kill switch e capital configuráveis
+python scripts/paper_trade.py --once --max-drawdown 0.25 --capital 10000
+```
+
+### Kill switch (controle de risco)
+
+Se o patrimônio cair até `pico × (1 - --max-drawdown)` (padrão `0.25` = 25%),
+o kill switch é acionado, fica registrado em `paper_state/` e aparece em destaque
+no terminal. Enquanto estiver ativo, **novas compras ficam bloqueadas**; vendas e
+saídas continuam permitidas. Ele permanece ativo até um `--reset`.
+
+### Modo `testnet` (Binance Spot Testnet)
+
+Usa **somente** `https://testnet.binance.vision`. O cliente recusa qualquer outra
+URL (inclusive `api.binance.com`), então não há como enviar ordem para produção.
+
+1. Acesse https://testnet.binance.vision e entre com GitHub.
+2. Gere uma chave HMAC (API Key + Secret) da Testnet. São chaves gratuitas e
+   separadas da sua conta real.
+3. Copie o exemplo e preencha:
+
+```bash
+cp .env.example .env
+# edite .env:
+# BINANCE_TESTNET_API_KEY=...
+# BINANCE_TESTNET_API_SECRET=...
+```
+
+```bash
+python scripts/paper_trade.py --mode testnet --once
+python scripts/paper_trade.py --mode testnet --status
+```
+
+No modo testnet, os sinais vêm dos dados públicos de mercado, e as ordens a
+mercado são enviadas para a conta Testnet (`POST /api/v3/order`), respeitando os
+filtros `LOT_SIZE` e `MIN_NOTIONAL` do par. Caixa e posições são lidos dos saldos
+da própria conta Testnet. O registro local fica em
+`paper_state/paper_trading_testnet.db`; `--reset` limpa só esse registro, não os
+saldos da Testnet. O `.env` está no `.gitignore` e nunca deve ser commitado.
+
+### Notificações (opcional)
+
+Se `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` estiverem definidos (no ambiente ou
+no `.env`), o robô envia uma mensagem quando executa ordens ou aciona o kill
+switch. Sem essas variáveis, nada é enviado.
+
+### Rodar todo dia no macOS
+
+A vela diária da Binance fecha às 00:00 UTC (21:00 no horário de Brasília).
+Rode o ciclo alguns minutos depois.
+
+**Opção 1 — loop em primeiro plano:**
+
+```bash
+python scripts/paper_trade.py --loop --interval-minutes 60
+```
+
+O loop verifica de hora em hora se há vela nova; velas já processadas são
+ignoradas, e erros de rede são registrados em `paper_state/paper_trading.log`
+sem derrubar o processo.
+
+**Opção 2 — cron** (`crontab -e`), todo dia às 21:05:
+
+```cron
+5 21 * * * cd /Users/alorencatto/Developer/crypto-trading-lab && .venv/bin/python scripts/paper_trade.py --once >> paper_state/cron.log 2>&1
+```
+
+**Opção 3 — launchd:** crie `~/Library/LaunchAgents/com.cryptolab.paper.plist`
+com `ProgramArguments` apontando para `.venv/bin/python` e
+`scripts/paper_trade.py --once`, `WorkingDirectory` na pasta do projeto e
+`StartCalendarInterval` com `Hour` 21 e `Minute` 5; depois rode
+`launchctl load ~/Library/LaunchAgents/com.cryptolab.paper.plist`.

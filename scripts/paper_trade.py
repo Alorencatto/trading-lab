@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Paper trading Spot na Binance (simulação local ou Testnet). Nunca opera dinheiro real."""
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from crypto_lab.paper.broker import TestnetClient  # noqa: E402
+from crypto_lab.paper.runner import STATE_DIR, STRATEGIES, PaperTrader, load_dotenv  # noqa: E402
+
+log = logging.getLogger("paper")
+
+
+def fmt(x, nd=2):
+    return "—" if x is None else f"{x:,.{nd}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def print_cycle(rep) -> None:
+    print()
+    print("=" * 78)
+    print(f"PAPER TRADING — modo {rep.mode} — estratégia {rep.strategy}")
+    print("=" * 78)
+    print(f"Última vela fechada: abertura {rep.candle_open_utc} | fechamento {rep.candle_close_utc}")
+    if rep.already_processed:
+        print("Esta vela JÁ FOI PROCESSADA antes. Nenhuma ordem nova foi enviada (idempotente).")
+    print()
+    print(f"{'Par':<10} {'Sinal':<10} {'Peso-alvo':>10} {'Fechamento':>14} {'Preço atual':>14} {'Qtd':>14} {'Valor USDT':>12}")
+    for s, p in rep.positions.items():
+        print(
+            f"{s:<10} {rep.signals.get(s, ''):<10} {rep.targets.get(s, 0) * 100:>9.1f}% "
+            f"{fmt(rep.closes.get(s), 4):>14} {fmt(rep.prices.get(s), 4):>14} {p['qty']:>14.6f} {fmt(p['value']):>12}"
+        )
+    print()
+    if rep.orders:
+        print("Ordens executadas neste ciclo:")
+        for o in rep.orders:
+            lado = "COMPRA" if o["side"] == "BUY" else "VENDA"
+            print(f"  {lado:<6} {o['qty']:.6f} {o['symbol']} | ref {fmt(o['ref_price'], 4)} | "
+                  f"execução {fmt(o['fill_price'], 4)} | taxa {fmt(o['fee'], 4)} USDT")
+    elif not rep.already_processed:
+        print("Nenhuma ordem neste ciclo.")
+    for s in rep.skipped:
+        print(f"  Aviso: {s}")
+    print()
+    print(f"Caixa USDT:        {fmt(rep.cash)}")
+    print(f"Patrimônio:        {fmt(rep.equity)} USDT  (inicial {fmt(rep.initial_capital)})")
+    print(f"Pico:              {fmt(rep.peak)} USDT")
+    print(f"Drawdown atual:    {fmt(rep.drawdown * 100)}%")
+    if rep.kill_triggered_now:
+        print("*** KILL SWITCH ACIONADO AGORA: novas compras bloqueadas. ***")
+    elif rep.kill_switch:
+        print("*** KILL SWITCH ATIVO: novas compras bloqueadas (use --reset para liberar). ***")
+    else:
+        print("Kill switch:       inativo")
+    print()
+
+
+def print_status(s: dict) -> None:
+    if not s.get("initialized"):
+        print("Nenhum estado de paper trading ainda. Rode: python scripts/paper_trade.py --once")
+        return
+    print()
+    print("=" * 78)
+    print(f"STATUS DO PAPER TRADING — modo {s['mode']} — estratégia {s['strategy']}")
+    print("=" * 78)
+    print(f"Iniciado em:                 {s['created_at_utc']}")
+    print(f"Última vela processada (abertura UTC): {s['last_processed_candle_open_utc']}")
+    print(f"Capital inicial:             {fmt(s['initial_capital'])} USDT")
+    print(f"Caixa:                       {fmt(s['cash'])} USDT")
+    print(f"Valor das posições:          {fmt(s['positions_value'])} USDT")
+    print(f"Patrimônio (marcado a mercado): {fmt(s['equity'])} USDT")
+    print(f"PnL:                         {fmt(s['pnl'])} USDT ({fmt(s['pnl_pct'])}%)")
+    print(f"Pico:                        {fmt(s['peak_equity'])} USDT")
+    print(f"Drawdown atual:              {fmt(s['drawdown_pct'])}%  (limite {fmt(s['max_drawdown_limit_pct'])}%)")
+    print(f"Kill switch:                 {'ATIVO — novas compras bloqueadas' if s['kill_switch'] else 'inativo'}")
+    print()
+    print(f"{'Par':<10} {'Qtd':>14} {'Preço':>14} {'Valor USDT':>12} {'Custo':>12} {'PnL aberto':>12} {'Peso-alvo':>10}")
+    for sym, p in s["positions"].items():
+        print(f"{sym:<10} {p['qty']:>14.6f} {fmt(p['price'], 4):>14} {fmt(p['value']):>12} "
+              f"{fmt(p['cost_basis']):>12} {fmt(p['pnl']):>12} {s['targets'].get(sym, 0) * 100:>9.1f}%")
+    print()
+    print("Ordens recentes:")
+    if not s["orders"]:
+        print("  (nenhuma)")
+    for o in s["orders"]:
+        lado = "COMPRA" if o["side"] == "BUY" else "VENDA"
+        print(f"  #{o['id']} {o['ts_utc']} | vela {o['candle_open_utc']} | {lado} {o['qty']:.6f} {o['symbol']} "
+              f"@ {fmt(o['fill_price'], 4)} | taxa {fmt(o['fee'], 4)}")
+    if s["events"]:
+        print()
+        print("Eventos recentes:")
+        for e in s["events"]:
+            print(f"  {e['ts_utc']} [{e['kind']}] {e['message']}")
+    print()
+
+
+def build_trader(args) -> PaperTrader:
+    testnet = None
+    if args.mode == "testnet":
+        testnet = TestnetClient(
+            os.environ.get("BINANCE_TESTNET_API_KEY", ""),
+            os.environ.get("BINANCE_TESTNET_API_SECRET", ""),
+            base_url=os.environ.get("BINANCE_TESTNET_BASE_URL", "https://testnet.binance.vision"),
+        )
+    return PaperTrader(
+        mode=args.mode,
+        strategy=args.strategy,
+        capital=args.capital,
+        max_drawdown=args.max_drawdown,
+        testnet=testnet,
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=["local", "testnet"], default="local")
+    parser.add_argument("--strategy", choices=sorted(STRATEGIES), default="donchian_1d")
+    parser.add_argument("--capital", type=float, default=10_000.0)
+    parser.add_argument("--max-drawdown", type=float, default=0.25, help="fração, ex.: 0.25 = 25%%")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--once", action="store_true", help="processa a última vela fechada uma vez")
+    action.add_argument("--status", action="store_true", help="mostra o estado atual")
+    action.add_argument("--loop", action="store_true", help="roda continuamente")
+    action.add_argument("--reset", action="store_true", help="zera o estado local do paper trading")
+    parser.add_argument("--interval-minutes", type=float, default=60.0)
+    args = parser.parse_args()
+
+    load_dotenv(ROOT / ".env")
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        handlers=[logging.StreamHandler(), logging.FileHandler(STATE_DIR / "paper_trading.log")],
+    )
+
+    if not (args.once or args.status or args.loop or args.reset):
+        args.once = True
+
+    try:
+        trader = build_trader(args)
+    except Exception as exc:
+        print(f"Erro: {exc}")
+        return 2
+
+    try:
+        if args.reset:
+            trader.reset()
+            print(f"Estado de paper trading ({args.mode}) zerado. Capital inicial: {fmt(args.capital)} USDT. "
+                  f"Estratégia: {args.strategy}.")
+            if args.mode == "testnet":
+                print("Obs.: o --reset limpa apenas o registro local; os saldos da conta Testnet não são alterados.")
+            return 0
+        if args.status:
+            print_status(trader.status())
+            return 0
+        if args.once:
+            print_cycle(trader.run_cycle())
+            return 0
+        if args.loop:
+            print(f"Loop iniciado (intervalo {args.interval_minutes} min). Ctrl+C para parar.")
+            while True:
+                try:
+                    print_cycle(trader.run_cycle())
+                except Exception as exc:  # rede, API etc.: registra e tenta no próximo ciclo
+                    log.exception("Erro no ciclo de paper trading: %s", exc)
+                time.sleep(max(args.interval_minutes, 0.1) * 60)
+    except KeyboardInterrupt:
+        print("\nEncerrado pelo usuário.")
+        return 0
+    except Exception as exc:
+        log.exception("Falha: %s", exc)
+        print(f"Erro: {exc}")
+        return 1
+    finally:
+        trader.store.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
