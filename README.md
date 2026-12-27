@@ -480,3 +480,40 @@ python scripts/paper_trade.py --halt "Pausa manual"
 python scripts/paper_trade.py --unhalt
 ```
 
+## Modo Consultivo para IA (`ai_advisor.py` e `--advisory`)
+
+Se você preferir **não executar ordens automaticamente** e usar o sistema como um **motor de análise que gera um dossiê completo para uma IA te orientar**, use o modo consultivo. Ele calcula todos os indicadores, regimes, distâncias aos gatilhos, últimas 10 velas, amplitude de mercado, histórico OOS e as ordens que cada modelo sugeriria hoje — **sem enviar ordens e sem alterar nenhum saldo**.
+
+### Opção A — Apenas gerar o arquivo `.md` para colar/anexar na sua IA de preferência
+
+```bash
+# Consolida TODOS os seus modelos ativos em um único dossiê completo
+python scripts/ai_advisor.py --capital 15
+
+# Ou avalia apenas uma estratégia específica direto pelo paper_trade.py (sem operar)
+python scripts/paper_trade.py --spec risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1 --capital 15 --advisory
+
+# Opcional: incluir uma pergunta específica ao final do arquivo
+python scripts/ai_advisor.py --capital 15 --question "Faz sentido montar posição parcial ou aguardar a SMA150?"
+```
+
+Arquivos gerados:
+- `advisory/latest_briefing.md` (sempre atualizado — basta anexar no ChatGPT, Claude, Gemini, etc.)
+- `advisory/briefing_YYYY-MM-DD.md` (histórico por data de vela fechada)
+
+### Opção B — Rodar a IA direto no fluxo (`--ask-ai`)
+
+Se configurar um provedor no `.env` (`LLM_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY` ou `Ollama` local em `LLM_BASE_URL=http://localhost:11434/v1`), o comando gera o dossiê **e** já consulta a IA automaticamente:
+
+```bash
+python scripts/ai_advisor.py --capital 15 --ask-ai
+
+# Também pode enviar o arquivo .md + a resposta da IA direto para o seu Telegram:
+python scripts/ai_advisor.py --capital 15 --ask-ai --telegram
+
+# Ou deixar em uma aba monitorando a virada diária (sem nunca operar, apenas gerando o dossiê novo às 21:00 BRT):
+python scripts/ai_advisor.py --capital 15 --telegram --loop --interval-minutes 10
+```
+
+A resposta da IA fica salva em `advisory/latest_ai_response.md` (e `advisory/ai_response_YYYY-MM-DD.md`). No bot do Telegram (`telegram_bot.py --serve`), você também pode pedir o arquivo a qualquer momento pelo celular enviando **`/briefing`** (ou **`/ai`** se tiver chave de LLM no `.env`).
+

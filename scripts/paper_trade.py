@@ -196,6 +196,14 @@ def main() -> int:
     parser.add_argument("--universe", choices=["core4", "ext8"], default="core4",
                         help="core4 = BTC/ETH/SOL/BNB (padrão); ext8 = + LINK/AVAX/ADA/XRP (banco separado)")
     parser.add_argument("--interval-minutes", type=float, default=60.0)
+    parser.add_argument("--advisory", action="store_true",
+                        help="MODO CONSULTIVO: não executa compras/vendas; gera dossiê Markdown detalhado para IA em advisory/")
+    parser.add_argument("--ask-ai", action="store_true",
+                        help="junto com --advisory, consulta a IA configurada no .env diretamente e salva a orientação")
+    parser.add_argument("--advisory-out", type=Path, default=None,
+                        help="caminho customizado do arquivo Markdown gerado pelo --advisory")
+    parser.add_argument("--question", default=None,
+                        help="pergunta específica opcional para incluir no final do dossiê para a IA")
     args = parser.parse_args()
 
     load_dotenv(ROOT / ".env")
@@ -226,6 +234,51 @@ def main() -> int:
 
     if not (args.once or args.status or args.loop or args.reset):
         args.once = True
+
+    if args.ask_ai and not args.advisory:
+        args.advisory = True
+
+    if args.advisory:
+        from crypto_lab.paper.advisory import ADVISORY_DIR, ask_ai_on_briefing, generate_advisory_briefing
+
+        # No modo consultivo não precisamos de credenciais live/testnet para simular os sinais
+        orig_mode = args.mode
+        if args.mode in ("live", "testnet"):
+            args.mode = "local"
+        trader = build_trader(args)
+        db_existed = trader.store.path.exists() and trader.store.initialized
+        try:
+            res = generate_advisory_briefing(
+                state_dir=STATE_DIR,
+                out_dir=ADVISORY_DIR,
+                explicit_out_path=args.advisory_out,
+                single_trader=trader,
+                user_capital_usdt=args.capital,
+                user_question=args.question,
+                refresh=True,
+            )
+            v = res["views"][0]
+            print()
+            print("=" * 86)
+            print(f"MODO CONSULTIVO (SEM EXECUÇÃO) — {v.label} (origem solicitada: {orig_mode})")
+            print("=" * 86)
+            print(f"Vela fechada: {res['candle']} | Ação sugerida: {v.action} | Ordens propostas: {len(v.proposed_orders)}")
+            print(f"Dossiê completo salvo em: {res['latest_path']}")
+            print()
+            if args.ask_ai:
+                ai_res = ask_ai_on_briefing(res["markdown"], out_dir=ADVISORY_DIR, candle_date=res["candle"])
+                print("-" * 86)
+                print(f"ORIENTAÇÃO DA IA ({ai_res['provider']} · {ai_res['model']})")
+                print("-" * 86)
+                print(ai_res["answer"])
+                print("-" * 86)
+                print(f"Orientação salva em: {ai_res['latest_path']}")
+        finally:
+            p_db = trader.store.path
+            trader.store.close()
+            if not db_existed and p_db.exists():
+                p_db.unlink()
+        return 0
 
     ctx_label = f"paper_trade ({args.mode}/{args.spec or args.ensemble or args.strategy})"
     try:

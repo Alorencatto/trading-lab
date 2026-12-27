@@ -195,6 +195,17 @@ class TelegramClient:
             res = self._call("POST", "sendPhoto", data=data, files={"photo": fh})
         return res["result"]
 
+    def send_document(self, doc_path: Path, caption: str = "", chat_id: str | None = None) -> dict:
+        target = str(chat_id or self.chat_id or "").strip()
+        if not target:
+            raise ValueError("TELEGRAM_CHAT_ID não definido.")
+        data = {"chat_id": target}
+        if caption:
+            data["caption"] = caption[:1000]
+        with Path(doc_path).open("rb") as fh:
+            res = self._call("POST", "sendDocument", data=data, files={"document": fh})
+        return res["result"]
+
 
 # ------------------------------------------------------------------ formatação de alertas
 def env_notify_hold() -> bool:
@@ -388,6 +399,10 @@ class TelegramBotServer:
                 self.client.send_message(self.handle_orders(arg))
             elif cmd_token in ("/chart", "/grafico"):
                 self._send_chart(arg)
+            elif cmd_token in ("/briefing", "/dossie"):
+                self._send_briefing(arg)
+            elif cmd_token in ("/ai", "/orientar"):
+                self._send_ai_advice(arg)
             else:
                 self.client.send_message(
                     f"Comando desconhecido: {cmd_token}\nEnvie /help para ver os comandos disponíveis."
@@ -428,6 +443,8 @@ class TelegramBotServer:
             "• /status [filtro] — carteiras, posições, PnL e drawdown (ex.: /status local ou /status keltner)\n"
             "• /audit [filtro] — auditoria completa vs. backtest sombra e Buy & Hold BTC\n"
             "• /chart [local|testnet] — envia o gráfico PNG comparativo das estratégias\n"
+            "• /briefing — gera e envia o arquivo .md completo para você jogar na sua IA\n"
+            "• /ai [pergunta] — consulta a IA configurada no .env sobre o dossiê atual\n"
             "• /orders [N] — últimas ordens executadas em todos os bancos (padrão 10)\n"
             "• /ping — healthcheck rápido e última vela processada\n"
             "• /help — esta mensagem"
@@ -525,3 +542,36 @@ class TelegramBotServer:
             plot_comparison_chart(reports, png_path)
             caption = f"Paper Trading vs. Backtest Sombra e B&H BTC ({price_source})"
             self.client.send_photo(png_path, caption=caption)
+
+    def _send_briefing(self, question: str = "") -> None:
+        from crypto_lab.paper.advisory import generate_advisory_briefing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            res = generate_advisory_briefing(
+                state_dir=self.state_dir,
+                data_dir=self.data_dir,
+                out_dir=Path(tmp),
+                mode_filter="all",
+                user_question=question or None,
+                offline=self.offline,
+            )
+            caption = (
+                f"Dossiê Consultivo IA — vela {res['candle']} ({len(res['views'])} modelos). "
+                "Pronto para enviar ao ChatGPT, Claude ou Gemini."
+            )
+            self.client.send_document(res["dated_path"], caption=caption)
+
+    def _send_ai_advice(self, question: str = "") -> None:
+        from crypto_lab.paper.advisory import ask_ai_on_briefing, generate_advisory_briefing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            res = generate_advisory_briefing(
+                state_dir=self.state_dir,
+                data_dir=self.data_dir,
+                out_dir=Path(tmp),
+                mode_filter="all",
+                user_question=question or None,
+                offline=self.offline,
+            )
+            ai_res = ask_ai_on_briefing(res["markdown"], out_dir=Path(tmp), candle_date=res["candle"])
+            self.client.send_message(f"[Orientação da IA — {ai_res['model']}]\n\n{ai_res['answer']}")

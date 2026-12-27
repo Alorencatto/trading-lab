@@ -9,3 +9,4 @@ paper_state/*.db-shm
 paper_state/*.log
 paper_state/telegram_offset.txt
 paper_state/LIVE_HALT
+advisory/*.md
