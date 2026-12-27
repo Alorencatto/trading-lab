@@ -29,8 +29,14 @@ def rsi_wilder(close: pd.Series, period: int = 14) -> pd.Series:
     return rsi
 
 
-def donchian_signal(df: pd.DataFrame, entry_window: int = 20, exit_window: int = 10) -> pd.Series:
-    """1 = comprado, 0 = caixa. Canal calculado sobre as velas ANTERIORES (shift 1)."""
+def donchian_signal(
+    df: pd.DataFrame,
+    entry_window: int = 20,
+    exit_window: int = 10,
+    *,
+    allow_long: pd.Series | None = None,
+) -> pd.Series:
+    """Posição Donchian com canais anteriores e filtro opcional de permanência."""
     upper = df["high"].shift(1).rolling(entry_window, min_periods=entry_window).max()
     lower = df["low"].shift(1).rolling(exit_window, min_periods=exit_window).min()
     pos = np.zeros(len(df))
@@ -38,8 +44,13 @@ def donchian_signal(df: pd.DataFrame, entry_window: int = 20, exit_window: int =
     close = df["close"].to_numpy()
     up = upper.to_numpy()
     lo = lower.to_numpy()
+    allowed = np.ones(len(df), dtype=bool)
+    if allow_long is not None:
+        allowed = allow_long.reindex(df.index, fill_value=False).to_numpy(dtype=bool, na_value=False)
     for i in range(len(df)):
-        if state == 0:
+        if not allowed[i]:
+            state = 0
+        elif state == 0:
             if not np.isnan(up[i]) and close[i] > up[i]:
                 state = 1
         else:
