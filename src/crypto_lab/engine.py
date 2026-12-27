@@ -24,7 +24,7 @@ FEE = 0.001
 SLIPPAGE = 0.0005
 INITIAL_CAPITAL = 10_000.0
 
-PERIODS_PER_YEAR = {"1d": 365.0, "4h": 365.0 * 6}
+PERIODS_PER_YEAR = {"1d": 365.0, "4h": 365.0 * 6, "15m": 365.0 * 96}
 
 
 @dataclass
@@ -256,14 +256,14 @@ def compute_metrics(
     final = float(eq.iloc[-1])
     total_return = final / initial_capital - 1.0
 
-    step = pd.Timedelta(days=1) if timeframe == "1d" else pd.Timedelta(hours=4)
+    ppy = PERIODS_PER_YEAR[timeframe]
+    step = pd.Timedelta(days=365 / ppy).round("s")
     elapsed_days = ((eq.index[-1] + step) - eq.index[0]).total_seconds() / 86_400
     years = elapsed_days / 365.0
     cagr = (final / initial_capital) ** (1 / years) - 1 if years > 0 and final > 0 else float("nan")
 
     rets = pd.concat([pd.Series([initial_capital]), eq.reset_index(drop=True)]).pct_change().dropna()
     std = float(rets.std(ddof=1)) if len(rets) > 1 else 0.0
-    ppy = PERIODS_PER_YEAR[timeframe]
     sharpe = float(rets.mean() / std * np.sqrt(ppy)) if std > 0 else 0.0
 
     mdd = max_drawdown(eq, initial_capital)

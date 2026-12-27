@@ -25,7 +25,7 @@ BASE_URLS = [
     "https://api.binance.com/api/v3/klines",
 ]
 
-TF_MS = {"1d": 86_400_000, "4h": 4 * 3_600_000}
+TF_MS = {"1d": 86_400_000, "4h": 4 * 3_600_000, "15m": 900_000}
 LIMIT = 1000
 
 COLUMNS = ["timestamp", "open", "high", "low", "close", "volume"]
