@@ -29,9 +29,33 @@ WEIGHT_EPS = 1e-9
 MIN_TRADE_USDT = 5.0  # ignora ajustes minúsculos no simulador local
 
 
-def db_path_for(mode: str, state_dir: Path = STATE_DIR) -> Path:
-    name = "paper_trading.db" if mode == "local" else "paper_trading_testnet.db"
+def db_path_for(mode: str, state_dir: Path = STATE_DIR, tag: str | None = None) -> Path:
+    """Banco padrão (baselines) ou banco separado por estratégia promovida (tag)."""
+    suffix = f"_{tag}" if tag else ""
+    name = f"paper_trading{suffix}.db" if mode == "local" else f"paper_trading_testnet{suffix}.db"
     return state_dir / name
+
+
+def resolve_research_spec(ref: str):
+    """Resolve 'research_best', um caminho .json ou o nome de um spec salvo em research/specs/."""
+    from crypto_lab.research.dsl import load_spec, validate_spec
+    from crypto_lab.research.loop import RESEARCH_DIR, read_experiments
+
+    if ref == "research_best":
+        path = RESEARCH_DIR / "best_spec.json"
+        if not path.exists():
+            raise FileNotFoundError("research/best_spec.json não existe. Rode scripts/research_loop.py primeiro.")
+        return load_spec(path)
+    p = Path(ref)
+    if p.suffix == ".json" and p.exists():
+        return load_spec(p)
+    candidate = RESEARCH_DIR / "specs" / f"{ref}.json"
+    if candidate.exists():
+        return load_spec(candidate)
+    for rec in reversed(read_experiments(RESEARCH_DIR / "experiments.jsonl")):
+        if rec.get("name") == ref and "spec" in rec:
+            return validate_spec(rec["spec"])
+    raise FileNotFoundError(f"Spec não encontrado: {ref}")
 
 
 def load_dotenv(path: Path) -> None:
@@ -96,7 +120,13 @@ def latest_common_candle(data: dict[str, pd.DataFrame]) -> pd.Timestamp:
     return min(df.index[-1] for df in data.values())
 
 
-def compute_targets(strategy: str, data: dict[str, pd.DataFrame], candle: pd.Timestamp) -> dict[str, float]:
+def compute_targets(strategy: str, data: dict[str, pd.DataFrame], candle: pd.Timestamp, spec=None) -> dict[str, float]:
+    if spec is not None:
+        from crypto_lab.research.signals import generate_targets
+
+        trimmed = {s: df[df.index <= candle] for s, df in data.items()}
+        row = generate_targets(spec, trimmed).loc[candle]
+        return {s: float(row[s]) for s in SYMBOLS}
     _, fn = STRATEGIES[strategy]
     trimmed = {s: df[df.index <= candle] for s, df in data.items()}
     targets = fn(trimmed)
@@ -116,22 +146,27 @@ class PaperTrader:
         fee: float = FEE,
         slippage: float = SLIPPAGE,
         testnet: TestnetClient | None = None,
+        spec=None,
     ):
+        self.spec = spec
+        if spec is not None:
+            strategy = f"research:{spec.slug}"
         if mode not in ("local", "testnet"):
             raise ValueError("mode deve ser 'local' ou 'testnet'")
-        if strategy not in STRATEGIES:
+        if spec is None and strategy not in STRATEGIES:
             raise ValueError(f"estratégia inválida: {strategy}. Opções: {', '.join(STRATEGIES)}")
         if not 0 < max_drawdown < 1:
             raise ValueError("--max-drawdown deve estar entre 0 e 1 (ex.: 0.25)")
         self.mode = mode
         self.strategy = strategy
-        self.timeframe = STRATEGIES[strategy][0]
+        self.timeframe = "1d" if spec is not None else STRATEGIES[strategy][0]
         self.capital = float(capital)
         self.max_drawdown = float(max_drawdown)
         self.data_dir = data_dir
         self.sim = LocalSimulator(fee, slippage)
         self.testnet = testnet
-        self.store = PaperStore(db_path_for(mode, state_dir))
+        tag = spec.slug if spec is not None else None
+        self.store = PaperStore(db_path_for(mode, state_dir, tag))
         if mode == "testnet" and testnet is None:
             raise RuntimeError("Cliente Testnet não configurado.")
 
@@ -182,7 +217,7 @@ class PaperTrader:
         candle_key = candle.strftime("%Y-%m-%d %H:%M:%S")
         close_str = (candle + step - pd.Timedelta(milliseconds=1)).strftime("%Y-%m-%d %H:%M:%S") + " UTC"
 
-        targets = compute_targets(self.strategy, data, candle)
+        targets = compute_targets(self.strategy, data, candle, self.spec)
         if prices is None:
             prices = self._prices()
         closes = {s: float(data[s].loc[candle, "close"]) for s in SYMBOLS}

@@ -1,0 +1,16 @@
+{
+  "name": "donchian_100_40_btc_sma200",
+  "hypothesis": "Rompimento muito lento com regime BTC: poucas decisões, tendências longas.",
+  "signal_type": "donchian",
+  "params": {
+    "entry_window": 100,
+    "exit_window": 40
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

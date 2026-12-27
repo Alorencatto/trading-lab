@@ -102,6 +102,12 @@ def print_status(s: dict) -> None:
 
 
 def build_trader(args) -> PaperTrader:
+    spec = None
+    ref = args.spec or ("research_best" if args.strategy == "research_best" else None)
+    if ref:
+        from crypto_lab.paper.runner import resolve_research_spec
+        spec = resolve_research_spec(ref)
+        print(f"Usando spec do Research Loop: {spec.name}")
     testnet = None
     if args.mode == "testnet":
         testnet = TestnetClient(
@@ -115,13 +121,16 @@ def build_trader(args) -> PaperTrader:
         capital=args.capital,
         max_drawdown=args.max_drawdown,
         testnet=testnet,
+        spec=spec,
     )
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["local", "testnet"], default="local")
-    parser.add_argument("--strategy", choices=sorted(STRATEGIES), default="donchian_1d")
+    parser.add_argument("--strategy", choices=sorted(STRATEGIES) + ["research_best"], default="donchian_1d")
+    parser.add_argument("--spec", default=None,
+                        help="estratégia do Research Loop: caminho .json, nome salvo em research/specs/ ou research_best")
     parser.add_argument("--capital", type=float, default=10_000.0)
     parser.add_argument("--max-drawdown", type=float, default=0.25, help="fração, ex.: 0.25 = 25%%")
     action = parser.add_mutually_exclusive_group()

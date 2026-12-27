@@ -1,0 +1,16 @@
+{
+  "name": "donchian_20_10",
+  "hypothesis": "Baseline de rompimento: comprar força, sair na perda de mínima curta.",
+  "signal_type": "donchian",
+  "params": {
+    "entry_window": 20,
+    "exit_window": 10
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

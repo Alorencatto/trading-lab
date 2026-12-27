@@ -1,0 +1,16 @@
+{
+  "name": "donchian_20_10_atr3",
+  "hypothesis": "Stop chandelier de 3 ATR corta perdas antes do canal de saída de 10 dias.",
+  "signal_type": "donchian",
+  "params": {
+    "entry_window": 20,
+    "exit_window": 10
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": 3.0,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

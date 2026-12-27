@@ -1,0 +1,17 @@
+{
+  "name": "rsi3_reversion_btc_sma150_atr25",
+  "hypothesis": "Reversão curta com regime BTC e stop de 2,5 ATR contra quedas contínuas.",
+  "signal_type": "rsi_reversion",
+  "params": {
+    "rsi_period": 3,
+    "entry_rsi": 15.0,
+    "exit_rsi": 70.0
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 150,
+  "atr_stop_mult": 2.5,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

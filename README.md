@@ -214,3 +214,59 @@ com `ProgramArguments` apontando para `.venv/bin/python` e
 `scripts/paper_trade.py --once`, `WorkingDirectory` na pasta do projeto e
 `StartCalendarInterval` com `Hour` 21 e `Minute` 5; depois rode
 `launchctl load ~/Library/LaunchAgents/com.cryptolab.paper.plist`.
+
+## Research Loop com IA
+
+O Research Loop propõe estratégias como um **spec declarativo em JSON**
+(`StrategySpec`), sem executar código arbitrário, e avalia cada uma com testes
+anti-overfitting antes de aprovar.
+
+### O que um spec pode definir
+
+- `signal_type`: `donchian`, `ema_cross`, `rsi_reversion`, `dual_momentum` (com `params` limitados).
+- `regime_filter`: `none`, `asset_sma` ou `btc_sma`, com `regime_window` (50–300).
+- `atr_stop_mult`: stop chandelier por ATR, calculado no fechamento e executado na abertura seguinte.
+- `sizing_mode`: `equal` (fatias iguais) ou `inv_vol` (peso inverso à volatilidade de 20 dias), com `target_vol` opcional.
+
+Specs fora dos limites ou com campos desconhecidos são rejeitados pela validação.
+
+### Avaliação
+
+- Treino fixo 2021–2024 e OOS fixo 2025 até a última vela fechada.
+- Walk-forward em janelas de 6 meses desde 2022-01-01 (10 janelas), com parâmetros congelados.
+- Stress de custos 2× (0,20% de taxa + 0,10% de slippage por lado).
+- Teste sem SOL (BTC, ETH, BNB).
+- Gates (todos obrigatórios): ≥ 25 trades no período completo e ≥ 8 no OOS; OOS supera
+  Buy & Hold BTC em retorno e em drawdown; Sharpe no treino ≥ 0,7; drawdown do período
+  completo mais raso que -45%; CAGR no treino sem SOL > 10%; OOS sem SOL supera
+  Buy & Hold BTC; OOS com custos 2× supera Buy & Hold BTC e CAGR completo com custos 2× > 0.
+- `research_score` premia resiliência no OOS, drawdown menor e robustez sem SOL, não o retorno do treino.
+
+### Comandos
+
+```bash
+# Bateria sistemática (22 hipóteses, sem chave de LLM)
+python scripts/research_loop.py --mode systematic --fresh
+
+# Rodadas com LLM (configure LLM_API_KEY, LLM_BASE_URL e LLM_MODEL no .env)
+python scripts/research_loop.py --mode llm --rounds 5
+```
+
+Saídas: `research/experiments.jsonl` (log de auditoria), `research/leaderboard.csv`,
+`research/report.md`, `research/specs/*.json`, `research/best_spec.json` e
+`results/research_top_vs_baseline.png`.
+
+Sem `--fresh`, novos experimentos são acrescentados ao log; o leaderboard usa o
+resultado mais recente de cada nome.
+
+### Paper trading de uma estratégia promovida
+
+```bash
+python scripts/paper_trade.py --strategy research_best --once
+python scripts/paper_trade.py --spec ema_10_50_btc_sma200 --once
+python scripts/paper_trade.py --spec research/specs/donchian_20_10_btc_sma200.json --status
+```
+
+Cada spec promovido usa um banco próprio em `paper_state/` (por exemplo
+`paper_trading_dual_momentum_30_top2_asset_sma200_atr3.db`), sem mexer no paper
+trading das estratégias baseline.

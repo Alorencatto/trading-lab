@@ -1,0 +1,16 @@
+{
+  "name": "dual_momentum_60_top2_invvol",
+  "hypothesis": "Momentum de 60 dias com peso inverso à volatilidade.",
+  "signal_type": "dual_momentum",
+  "params": {
+    "lookback": 60,
+    "top_k": 2
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": null,
+  "vol_window": 20
+}

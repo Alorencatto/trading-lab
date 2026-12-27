@@ -1,0 +1,16 @@
+{
+  "name": "dual_momentum_20_top3_btc_sma100_invvol_tv70",
+  "hypothesis": "Momentum curto diversificado em 3 ativos, regime BTC rápido, inv-vol.",
+  "signal_type": "dual_momentum",
+  "params": {
+    "lookback": 20,
+    "top_k": 3
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 100,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": 0.7,
+  "vol_window": 20
+}

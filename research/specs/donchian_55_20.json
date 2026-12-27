@@ -1,0 +1,16 @@
+{
+  "name": "donchian_55_20",
+  "hypothesis": "Rompimento mais lento (estilo Turtle) reduz ruído e giro.",
+  "signal_type": "donchian",
+  "params": {
+    "entry_window": 55,
+    "exit_window": 20
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

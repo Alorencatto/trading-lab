@@ -1,0 +1,16 @@
+{
+  "name": "dual_momentum_90_top1_btc_sma200",
+  "hypothesis": "Momentum de 90 dias concentrado no líder, só com BTC acima da SMA200.",
+  "signal_type": "dual_momentum",
+  "params": {
+    "lookback": 90,
+    "top_k": 1
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

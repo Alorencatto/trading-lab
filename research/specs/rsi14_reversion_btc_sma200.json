@@ -1,0 +1,17 @@
+{
+  "name": "rsi14_reversion_btc_sma200",
+  "hypothesis": "RSI14 < 35 em regime de alta do BTC, saída em RSI > 55.",
+  "signal_type": "rsi_reversion",
+  "params": {
+    "rsi_period": 14,
+    "entry_rsi": 35.0,
+    "exit_rsi": 55.0
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

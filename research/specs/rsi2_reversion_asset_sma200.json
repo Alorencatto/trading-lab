@@ -1,0 +1,17 @@
+{
+  "name": "rsi2_reversion_asset_sma200",
+  "hypothesis": "Pullbacks extremos (RSI2) dentro de tendência de alta revertem rápido.",
+  "signal_type": "rsi_reversion",
+  "params": {
+    "rsi_period": 2,
+    "entry_rsi": 10.0,
+    "exit_rsi": 60.0
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

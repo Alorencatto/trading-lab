@@ -1,0 +1,16 @@
+{
+  "name": "ema_50_200",
+  "hypothesis": "Cruzamento lento clássico, menos trades e menos custo.",
+  "signal_type": "ema_cross",
+  "params": {
+    "fast": 50,
+    "slow": 200
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

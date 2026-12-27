@@ -1,0 +1,16 @@
+{
+  "name": "donchian_40_15_asset_sma150",
+  "hypothesis": "Rompimento médio filtrado pela tendência do próprio ativo.",
+  "signal_type": "donchian",
+  "params": {
+    "entry_window": 40,
+    "exit_window": 15
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 150,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

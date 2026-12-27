@@ -1,0 +1,16 @@
+{
+  "name": "donchian_55_20_invvol_tv60",
+  "hypothesis": "Rompimento lento com peso inverso à volatilidade e teto de 60% de vol.",
+  "signal_type": "donchian",
+  "params": {
+    "entry_window": 55,
+    "exit_window": 20
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": 0.6,
+  "vol_window": 20
+}

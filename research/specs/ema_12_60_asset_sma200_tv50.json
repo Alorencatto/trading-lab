@@ -1,0 +1,16 @@
+{
+  "name": "ema_12_60_asset_sma200_tv50",
+  "hypothesis": "Tendência média com filtro do ativo e alvo de volatilidade de 50%.",
+  "signal_type": "ema_cross",
+  "params": {
+    "fast": 12,
+    "slow": 60
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": 0.5,
+  "vol_window": 20
+}

@@ -1,0 +1,16 @@
+{
+  "name": "dual_momentum_30_top2",
+  "hypothesis": "Momentum relativo + absoluto: top 2 de 30 dias, semanal.",
+  "signal_type": "dual_momentum",
+  "params": {
+    "lookback": 30,
+    "top_k": 2
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

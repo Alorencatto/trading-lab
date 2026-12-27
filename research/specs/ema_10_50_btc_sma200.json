@@ -1,0 +1,16 @@
+{
+  "name": "ema_10_50_btc_sma200",
+  "hypothesis": "Cruzamento rápido só a favor do regime de alta do BTC.",
+  "signal_type": "ema_cross",
+  "params": {
+    "fast": 10,
+    "slow": 50
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

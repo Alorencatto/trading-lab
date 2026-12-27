@@ -1,0 +1,16 @@
+{
+  "name": "ema_20_100_atr3_invvol",
+  "hypothesis": "Tendência por médias com stop de volatilidade e risco balanceado.",
+  "signal_type": "ema_cross",
+  "params": {
+    "fast": 20,
+    "slow": 100
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "atr_stop_mult": 3.0,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": null,
+  "vol_window": 20
+}
