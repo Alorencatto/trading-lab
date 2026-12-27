@@ -300,3 +300,119 @@ def test_cross_universe_eight_pairs():
     for key in ("ext8_train_return", "ext8_oos_return", "ext8_oos_sharpe", "ext8_oos_dd"):
         assert isinstance(cu[key], float)
     assert cu["ext8_oos_dd"] <= 0
+
+
+# ---------------------------------------------------------------- v2 structural improvements
+def test_keltner_exit_mult_gives_breathing_room():
+    """Garante que exit_mult > 0 realmente permite recuo abaixo da EMA sem estopar antes de EMA - exit_mult * ATR."""
+    n = 120
+    idx = pd.date_range("2023-01-01", periods=n, freq="1D", tz="UTC")
+    # Sobe forte para romper a banda superior, recua levemente abaixo da EMA e depois retoma
+    close = np.concatenate([
+        np.linspace(100, 105, 40),
+        np.linspace(106, 160, 40),
+        np.full(15, 138.0),  # leve pullback abaixo da EMA20 (~143), mas acima de EMA20 - 2.5 * ATR
+        np.linspace(140, 175, 25),
+    ])
+    df = pd.DataFrame(
+        {"open": close, "high": close + 4.0, "low": close - 4.0, "close": close, "volume": 1.0},
+        index=idx,
+    )
+    sig_tight = keltner_signal(df, ema_window=20, atr_window=14, band_mult=1.5, exit_mult=0.0)
+    sig_wide = keltner_signal(df, ema_window=20, atr_window=14, band_mult=1.5, exit_mult=2.5)
+    # Ambos entram na subida; no pullback (índice ~88), exit_mult=0 sai na EMA e exit_mult=2.5 segura a posição
+    assert sig_tight.iloc[75] == 1.0 and sig_wide.iloc[75] == 1.0
+    assert sig_wide.sum() > sig_tight.sum()
+
+
+def test_regime_buffer_hysteresis_and_no_lookahead():
+    """Histerese na SMA evita troca de estado em oscilação rasa (±1%) e não tem look-ahead."""
+    n = 160
+    idx = pd.date_range("2023-01-01", periods=n, freq="1D", tz="UTC")
+    # Preço oscila ±0.8% ao redor de 100 após aquecer a SMA50
+    osc = 100.0 + np.where(np.arange(n) % 2 == 0, 0.8, -0.8)
+    df = pd.DataFrame({"open": osc, "high": osc + 1, "low": osc - 1, "close": osc, "volume": 1.0}, index=idx)
+    from crypto_lab.research.signals import _sma_regime_with_hysteresis
+
+    no_buf = _sma_regime_with_hysteresis(df["close"], window=50, buffer=0.0)
+    with_buf = _sma_regime_with_hysteresis(df["close"], window=50, buffer=0.03)
+    flips_no_buf = int((no_buf.iloc[55:].astype(int).diff().abs() > 0).sum())
+    flips_with_buf = int((with_buf.iloc[55:].astype(int).diff().abs() > 0).sum())
+    assert flips_no_buf > 20
+    assert flips_with_buf == 0
+
+    data = make_data(end="2024-12-31")
+    spec = validate_spec(base_spec(regime_filter="btc_sma", regime_window=100, regime_buffer=0.02))
+    w_full = generate_targets(spec, data)
+    cut = 500
+    w_trunc = generate_targets(spec, {s: d.iloc[:cut] for s, d in data.items()})
+    pd.testing.assert_frame_equal(w_full.iloc[:cut], w_trunc)
+
+
+def test_risk_adj_momentum_prefers_smooth_trend_and_no_lookahead():
+    """Momentum ajustado por volatilidade escolhe ativo com tendência limpa em vez de pico volátil."""
+    idx = pd.date_range("2023-01-01", periods=120, freq="1D", tz="UTC")
+    rng = np.random.default_rng(11)
+    # BTC sobe suave (+25% com vol mínima); SOL sobe +30% mas com volatilidade extrema; ETH/BNB caem
+    btc_c = 100.0 * np.exp(np.linspace(0, 0.25, len(idx)) + rng.normal(0, 0.002, len(idx)))
+    sol_c = 100.0 * np.exp(np.linspace(0, 0.30, len(idx)) + np.where(np.arange(len(idx)) % 2 == 0, 0.09, -0.09))
+    eth_c = 100.0 * np.exp(np.linspace(0, -0.10, len(idx)))
+    bnb_c = 100.0 * np.exp(np.linspace(0, -0.15, len(idx)))
+    data = {
+        "BTC/USDT": pd.DataFrame({"open": btc_c, "high": btc_c * 1.01, "low": btc_c * 0.99, "close": btc_c, "volume": 1.0}, index=idx),
+        "ETH/USDT": pd.DataFrame({"open": eth_c, "high": eth_c * 1.01, "low": eth_c * 0.99, "close": eth_c, "volume": 1.0}, index=idx),
+        "SOL/USDT": pd.DataFrame({"open": sol_c, "high": sol_c * 1.12, "low": sol_c * 0.88, "close": sol_c, "volume": 1.0}, index=idx),
+        "BNB/USDT": pd.DataFrame({"open": bnb_c, "high": bnb_c * 1.01, "low": bnb_c * 0.99, "close": bnb_c, "volume": 1.0}, index=idx),
+    }
+    raw_spec = validate_spec(base_spec(signal_type="dual_momentum", params={"lookback": 30, "top_k": 1}))
+    radj_spec = validate_spec(base_spec(signal_type="risk_adj_momentum", params={"lookback": 30, "vol_lookback": 30, "top_k": 1}))
+    w_raw = generate_targets(raw_spec, data)
+    w_radj = generate_targets(radj_spec, data)
+    assert w_radj["BTC/USDT"].iloc[-1] == pytest.approx(1.0)
+    assert w_raw["BTC/USDT"].iloc[-1] == 0.0 or w_radj["BTC/USDT"].sum() >= w_raw["BTC/USDT"].sum()
+
+    cut = 90
+    pd.testing.assert_frame_equal(w_radj.iloc[:cut], generate_targets(radj_spec, {s: d.iloc[:cut] for s, d in data.items()}))
+
+
+def test_relative_strength_filter_beat_and_fallback_btc_no_lookahead():
+    """beat_btc bloqueia altcoins mais fracas que o BTC; fallback_btc redireciona essas vagas para o BTC."""
+    idx = pd.date_range("2023-01-01", periods=260, freq="1D", tz="UTC")
+    # BTC sobe +0.8%/dia (forte); altcoins sobem +0.3%/dia (em tendência de alta pela EMA 10/30, mas mais fracas que o BTC)
+    btc_c = 100.0 * np.exp(0.008 * np.arange(len(idx)))
+    alt_c = 100.0 * np.exp(0.003 * np.arange(len(idx)))
+    data = {"BTC/USDT": pd.DataFrame({"open": btc_c, "high": btc_c * 1.002, "low": btc_c * 0.998, "close": btc_c, "volume": 1.0}, index=idx)}
+    for s in ("ETH/USDT", "SOL/USDT", "BNB/USDT"):
+        data[s] = pd.DataFrame({"open": alt_c, "high": alt_c * 1.002, "low": alt_c * 0.998, "close": alt_c, "volume": 1.0}, index=idx)
+
+    ema_params = {"fast": 10, "slow": 30}
+    plain = validate_spec(base_spec(signal_type="ema_cross", params=ema_params, regime_filter="btc_sma", regime_window=100, rs_filter="none"))
+    beat = validate_spec(base_spec(signal_type="ema_cross", params=ema_params, regime_filter="btc_sma", regime_window=100, rs_filter="beat_btc", rs_window=30))
+    fb = validate_spec(base_spec(signal_type="ema_cross", params=ema_params, regime_filter="btc_sma", regime_window=100, rs_filter="fallback_btc", rs_window=30))
+
+    w_plain = generate_targets(plain, data)
+    w_beat = generate_targets(beat, data)
+    w_fb = generate_targets(fb, data)
+
+    # Sem filtro RS: os 4 pares ficam comprados (25% cada)
+    assert w_plain.iloc[-1].sum() == pytest.approx(1.0)
+    # Com beat_btc: só BTC fica comprado (25%), altcoins fracas ficam em caixa (0%)
+    assert w_beat["BTC/USDT"].iloc[-1] == pytest.approx(0.25)
+    assert w_beat[["ETH/USDT", "SOL/USDT", "BNB/USDT"]].iloc[-1].sum() == pytest.approx(0.0)
+    # Com fallback_btc: as 3 vagas das altcoins fracas migram para o BTC -> 100% BTC, 0% alts
+    assert w_fb["BTC/USDT"].iloc[-1] == pytest.approx(1.0)
+    assert w_fb[["ETH/USDT", "SOL/USDT", "BNB/USDT"]].iloc[-1].sum() == pytest.approx(0.0)
+
+    # Anti-lookahead estrito em dados estocásticos
+    stoch = make_data(end="2024-12-31")
+    for spec in (beat, fb):
+        wf = generate_targets(spec, stoch)
+        assert (wf >= -1e-12).all().all() and (wf.sum(axis=1) <= 1 + 1e-9).all()
+        cut = 550
+        wt = generate_targets(spec, {s: d.iloc[:cut] for s, d in stoch.items()})
+        pd.testing.assert_frame_equal(wf.iloc[:cut], wt)
+
+    with pytest.raises(SpecValidationError):
+        validate_spec(base_spec(rs_filter="invalid_rs"))
+    with pytest.raises(SpecValidationError):
+        validate_spec(base_spec(regime_buffer=0.5))

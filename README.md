@@ -268,8 +268,9 @@ anti-overfitting antes de aprovar.
 
 ### O que um spec pode definir
 
-- `signal_type`: `donchian`, `ema_cross`, `rsi_reversion`, `dual_momentum` (com `params` limitados).
-- `regime_filter`: `none`, `asset_sma` ou `btc_sma`, com `regime_window` (50–300).
+- `signal_type`: `donchian`, `ema_cross`, `rsi_reversion`, `dual_momentum`, `risk_adj_momentum`, `keltner_breakout`, `supertrend`, `vol_compression_breakout` (com `params` limitados).
+- `regime_filter`: `none`, `asset_sma` ou `btc_sma`, com `regime_window` (50–300) e `regime_buffer` opcional (0,00–0,10, banda de histerese em torno da SMA para evitar violinadas).
+- `rs_filter`: `none`, `beat_btc` (altcoins só operam quando superam o retorno do BTC em `rs_window` dias, com histerese de 5 pp) ou `fallback_btc` (redireciona a fatia de altcoins mais fracas para o próprio `BTC/USDT`).
 - `atr_stop_mult`: stop chandelier por ATR, calculado no fechamento e executado na abertura seguinte.
 - `sizing_mode`: `equal` (fatias iguais) ou `inv_vol` (peso inverso à volatilidade de 20 dias), com `target_vol` opcional.
 
@@ -330,7 +331,8 @@ Assim, perder menos que o Buy & Hold BTC não basta mais.
 
 ### Novas famílias de sinal
 
-- `keltner_breakout`: entra quando o fechamento rompe EMA + `band_mult` × ATR; sai abaixo da EMA ou de EMA − `exit_mult` × ATR.
+- `keltner_breakout`: entra quando o fechamento rompe EMA + `band_mult` × ATR; sai abaixo de EMA − `exit_mult` × ATR (`exit_mult = 0` sai abaixo da própria EMA).
+- `risk_adj_momentum`: rotação semanal de momentum ranqueada por `retorno(lookback) / volatilidade(vol_lookback)`, exigindo retorno absoluto positivo.
 - `supertrend`: SuperTrend por ATR (`atr_window`, `multiplier`); comprado enquanto a tendência é de alta, caixa quando vira.
 - `vol_compression_breakout`: entra quando a largura das bandas de Bollinger esteve recentemente abaixo de um percentil (`squeeze_pct`) e o fechamento rompe a banda superior; sai abaixo da banda média ou pelo stop ATR opcional.
 

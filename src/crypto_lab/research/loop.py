@@ -111,6 +111,32 @@ SYSTEMATIC_BATCH: list[dict] = [
           "dual_momentum", {"lookback": 45, "top_k": 2}, regime_filter="btc_sma", regime_window=200, atr_stop_mult=3.0),
     _spec("rsi4_reversion_asset_sma100", "Reversão de curto prazo em ativos acima da própria SMA100.",
           "rsi_reversion", {"rsi_period": 4, "entry_rsi": 20, "exit_rsi": 65}, regime_filter="asset_sma", regime_window=100),
+    # Hipóteses estruturais v2: histerese de regime, força relativa vs. BTC e momentum ajustado por volatilidade
+    _spec("keltner_50_20_b25_btc200_buf2", "Keltner lento com histerese de ±2% na SMA200 do BTC para evitar violinadas.",
+          "keltner_breakout", {"ema_window": 50, "atr_window": 20, "band_mult": 2.5, "exit_mult": 0.5},
+          regime_filter="btc_sma", regime_window=200, regime_buffer=0.02),
+    _spec("keltner_50_20_b25_btc200_rs_fb", "Keltner lento + redireciona fatia de altcoins fracas para o BTC (fallback_btc).",
+          "keltner_breakout", {"ema_window": 50, "atr_window": 20, "band_mult": 2.5, "exit_mult": 0.5},
+          regime_filter="btc_sma", regime_window=200, regime_buffer=0.02, rs_filter="fallback_btc", rs_window=30),
+    _spec("keltner_40_20_b2_x1_btc200_beat", "Keltner com saída mais larga (EMA - 1 ATR), histerese e só altcoins mais fortes que o BTC.",
+          "keltner_breakout", {"ema_window": 40, "atr_window": 20, "band_mult": 2.0, "exit_mult": 1.0},
+          regime_filter="btc_sma", regime_window=200, regime_buffer=0.02, rs_filter="beat_btc", rs_window=30),
+    _spec("risk_mom_30_30_top2_asset200_atr3", "Momentum semanal ajustado por volatilidade (30d/30d) com filtro SMA200 e stop 3 ATR.",
+          "risk_adj_momentum", {"lookback": 30, "vol_lookback": 30, "top_k": 2},
+          regime_filter="asset_sma", regime_window=200, atr_stop_mult=3.0),
+    _spec("risk_mom_20_20_top2_btc150_buf2_invvol", "Momentum curto ajustado ao risco com histerese no regime BTC e teto de vol 70%.",
+          "risk_adj_momentum", {"lookback": 20, "vol_lookback": 20, "top_k": 2},
+          regime_filter="btc_sma", regime_window=150, regime_buffer=0.02, sizing_mode="inv_vol", target_vol=0.70),
+    _spec("risk_mom_45_30_top2_btc200_rs_fb", "Momentum 45d ajustado por vol 30d com fallback para BTC quando altcoins perdem força relativa.",
+          "risk_adj_momentum", {"lookback": 45, "vol_lookback": 30, "top_k": 2},
+          regime_filter="btc_sma", regime_window=200, regime_buffer=0.02, rs_filter="fallback_btc", rs_window=30,
+          atr_stop_mult=3.0),
+    _spec("ema_10_50_btc200_buf2_rs_fb", "Cruzamento EMA 10/50 com histerese na SMA200 do BTC e fallback de força relativa para o BTC.",
+          "ema_cross", {"fast": 10, "slow": 50},
+          regime_filter="btc_sma", regime_window=200, regime_buffer=0.02, rs_filter="fallback_btc", rs_window=30),
+    _spec("supertrend_14_35_btc200_buf2_rs_beat", "SuperTrend em alta estrutural com histerese e filtro de força relativa contra o BTC.",
+          "supertrend", {"atr_window": 14, "multiplier": 3.5},
+          regime_filter="btc_sma", regime_window=200, regime_buffer=0.02, rs_filter="beat_btc", rs_window=30),
 ]
 
 
@@ -159,15 +185,21 @@ Proponha UMA estratégia como JSON válido seguindo exatamente este schema:
 {
   "name": "texto curto único",
   "hypothesis": "racional econômico curto",
-  "signal_type": "donchian" | "ema_cross" | "rsi_reversion" | "dual_momentum",
+  "signal_type": "donchian" | "ema_cross" | "rsi_reversion" | "dual_momentum" | "risk_adj_momentum" | "keltner_breakout" | "supertrend" | "vol_compression_breakout",
   "params": {
      donchian: {"entry_window": 10-120, "exit_window": 5-80, exit<=entry}
      ema_cross: {"fast": 3-60, "slow": 10-250, fast<slow}
      rsi_reversion: {"rsi_period": 2-30, "entry_rsi": 5-45, "exit_rsi": 45-90, entry<exit}
      dual_momentum: {"lookback": 10-180, "top_k": 1-3}
+     risk_adj_momentum: {"lookback": 10-180, "vol_lookback": 10-120, "top_k": 1-3}
+     keltner_breakout: {"ema_window": 10-100, "atr_window": 7-40, "band_mult": 1.0-4.0, "exit_mult": 0.0-4.0}
+     supertrend: {"atr_window": 5-40, "multiplier": 1.5-6.0}
   },
   "regime_filter": "none" | "asset_sma" | "btc_sma",
   "regime_window": 50-300,
+  "regime_buffer": 0.0-0.10,
+  "rs_filter": "none" | "beat_btc" | "fallback_btc",
+  "rs_window": 10-180,
   "atr_stop_mult": null ou 1.0-6.0,
   "atr_window": 5-50,
   "sizing_mode": "equal" | "inv_vol",
@@ -318,7 +350,7 @@ def mutate_spec(spec: StrategySpec, rng, tag: str) -> dict:
 
     d = spec.to_dict()
     bounds = PARAM_BOUNDS[spec.signal_type]
-    kind = rng.choice(["param", "regime_window", "atr", "sizing", "regime_filter"])
+    kind = rng.choice(["param", "regime_window", "regime_buffer", "rs_filter", "atr", "sizing", "regime_filter"])
     if kind == "param":
         k = rng.choice(sorted(bounds))
         lo, hi, typ = bounds[k]
@@ -336,6 +368,15 @@ def mutate_spec(spec: StrategySpec, rng, tag: str) -> dict:
             d["regime_window"] = rng.choice([100, 150, 200])
         else:
             d["regime_window"] = _clamp(d["regime_window"] + rng.choice([-50, -25, 25, 50]), 50, 300, True)
+    elif kind == "regime_buffer":
+        if d["regime_filter"] == "none":
+            d["regime_filter"] = "btc_sma"
+        opts = [b for b in (0.0, 0.015, 0.02, 0.03) if abs(b - d.get("regime_buffer", 0.0)) > 1e-6]
+        d["regime_buffer"] = rng.choice(opts)
+    elif kind == "rs_filter":
+        opts = [x for x in ("none", "beat_btc", "fallback_btc") if x != d.get("rs_filter", "none")]
+        d["rs_filter"] = rng.choice(opts)
+        d["rs_window"] = rng.choice([20, 30, 45, 60])
     elif kind == "atr":
         if d["atr_stop_mult"] is None:
             d["atr_stop_mult"] = rng.choice([2.0, 2.5, 3.0, 3.5])

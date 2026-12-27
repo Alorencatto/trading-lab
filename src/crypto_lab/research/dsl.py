@@ -12,10 +12,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 SIGNAL_TYPES = (
-    "donchian", "ema_cross", "rsi_reversion", "dual_momentum",
+    "donchian", "ema_cross", "rsi_reversion", "dual_momentum", "risk_adj_momentum",
     "keltner_breakout", "supertrend", "vol_compression_breakout",
 )
 REGIME_FILTERS = ("none", "asset_sma", "btc_sma")
+RS_FILTERS = ("none", "beat_btc", "fallback_btc")
 SIZING_MODES = ("equal", "inv_vol")
 
 # Limites aceitos por família de sinal: (mínimo, máximo, tipo)
@@ -35,6 +36,11 @@ PARAM_BOUNDS: dict[str, dict[str, tuple[float, float, type]]] = {
     },
     "dual_momentum": {
         "lookback": (10, 180, int),
+        "top_k": (1, 4, int),
+    },
+    "risk_adj_momentum": {
+        "lookback": (10, 180, int),
+        "vol_lookback": (10, 120, int),
         "top_k": (1, 4, int),
     },
     "keltner_breakout": {
@@ -57,14 +63,16 @@ PARAM_BOUNDS: dict[str, dict[str, tuple[float, float, type]]] = {
 }
 
 REGIME_WINDOW_BOUNDS = (50, 300)
+REGIME_BUFFER_BOUNDS = (0.0, 0.10)
+RS_WINDOW_BOUNDS = (10, 180)
 ATR_MULT_BOUNDS = (1.0, 6.0)
 ATR_WINDOW_BOUNDS = (5, 50)
 TARGET_VOL_BOUNDS = (0.10, 2.00)
 VOL_WINDOW_BOUNDS = (10, 60)
 
 TOP_LEVEL_KEYS = {
-    "name", "hypothesis", "signal_type", "params", "regime_filter", "regime_window",
-    "atr_stop_mult", "atr_window", "sizing_mode", "target_vol", "vol_window",
+    "name", "hypothesis", "signal_type", "params", "regime_filter", "regime_window", "regime_buffer",
+    "rs_filter", "rs_window", "atr_stop_mult", "atr_window", "sizing_mode", "target_vol", "vol_window",
 }
 
 
@@ -94,6 +102,9 @@ class StrategySpec:
     params: dict = field(default_factory=dict)
     regime_filter: str = "none"
     regime_window: int = 200
+    regime_buffer: float = 0.0
+    rs_filter: str = "none"
+    rs_window: int = 30
     atr_stop_mult: float | None = None
     atr_window: int = 14
     sizing_mode: str = "equal"
@@ -156,6 +167,12 @@ def validate_spec(data: dict | StrategySpec) -> StrategySpec:
     if regime_filter not in REGIME_FILTERS:
         raise SpecValidationError(f"regime_filter inválido: {regime_filter!r}. Opções: {REGIME_FILTERS}")
     regime_window = _check_number("regime_window", data.get("regime_window", 200), *REGIME_WINDOW_BOUNDS, int)
+    regime_buffer = _check_number("regime_buffer", data.get("regime_buffer", 0.0), *REGIME_BUFFER_BOUNDS, float)
+
+    rs_filter = data.get("rs_filter", "none")
+    if rs_filter not in RS_FILTERS:
+        raise SpecValidationError(f"rs_filter inválido: {rs_filter!r}. Opções: {RS_FILTERS}")
+    rs_window = _check_number("rs_window", data.get("rs_window", 30), *RS_WINDOW_BOUNDS, int)
 
     atr_stop_mult = data.get("atr_stop_mult")
     if atr_stop_mult is not None:
@@ -177,6 +194,9 @@ def validate_spec(data: dict | StrategySpec) -> StrategySpec:
         params=norm_params,
         regime_filter=regime_filter,
         regime_window=regime_window,
+        regime_buffer=regime_buffer,
+        rs_filter=rs_filter,
+        rs_window=rs_window,
         atr_stop_mult=atr_stop_mult,
         atr_window=atr_window,
         sizing_mode=sizing_mode,

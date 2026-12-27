@@ -1,0 +1,19 @@
+{
+  "name": "dual_momentum_30_top2_asset_sma200_atr3__evo_42_9",
+  "hypothesis": "Mutação local (atr) de dual_momentum_30_top2_asset_sma200_atr3.",
+  "signal_type": "dual_momentum",
+  "params": {
+    "lookback": 30,
+    "top_k": 2
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 200,
+  "regime_buffer": 0.0,
+  "rs_filter": "none",
+  "rs_window": 30,
+  "atr_stop_mult": 2.5,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

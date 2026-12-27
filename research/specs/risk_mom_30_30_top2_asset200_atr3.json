@@ -1,0 +1,20 @@
+{
+  "name": "risk_mom_30_30_top2_asset200_atr3",
+  "hypothesis": "Momentum semanal ajustado por volatilidade (30d/30d) com filtro SMA200 e stop 3 ATR.",
+  "signal_type": "risk_adj_momentum",
+  "params": {
+    "lookback": 30,
+    "vol_lookback": 30,
+    "top_k": 2
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 200,
+  "regime_buffer": 0.0,
+  "rs_filter": "none",
+  "rs_window": 30,
+  "atr_stop_mult": 3.0,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

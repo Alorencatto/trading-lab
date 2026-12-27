@@ -1,0 +1,20 @@
+{
+  "name": "risk_mom_45_30_top2_btc200_rs_fb",
+  "hypothesis": "Momentum 45d ajustado por vol 30d com fallback para BTC quando altcoins perdem força relativa.",
+  "signal_type": "risk_adj_momentum",
+  "params": {
+    "lookback": 45,
+    "vol_lookback": 30,
+    "top_k": 2
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "regime_buffer": 0.02,
+  "rs_filter": "fallback_btc",
+  "rs_window": 30,
+  "atr_stop_mult": 3.0,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

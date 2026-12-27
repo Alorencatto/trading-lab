@@ -1,7 +1,10 @@
 estrategia,status_gates_core4,train_return_pct,train_sharpe,train_max_dd_pct,oos_return_pct,oos_sharpe,oos_max_dd_pct,ex_sol_oos_return_pct,stress2x_oos_return_pct,ext8_oos_return_pct,ext8_oos_sharpe,ext8_oos_dd_pct,full_max_dd_pct
-ensemble_2way,APROVADA,137.28,0.996,-28.85,28.61,0.722,-12.27,32.6,25.36,6.42,0.25,-23.18,-28.85
-ensemble_3way,APROVADA,157.65,1.056,-29.52,28.73,0.69,-13.19,36.81,25.92,6.08,0.244,-23.43,-29.52
-keltner_50_20_b25_btc_sma200,APROVADA,152.38,1.012,-25.91,27.86,0.684,-11.21,45.39,26.31,6.95,0.265,-15.26,-25.91
+ensemble_2way,APROVADA,147.37,1.009,-28.3,25.95,0.661,-12.35,30.34,22.71,4.27,0.212,-27.26,-28.3
+ensemble_3way,APROVADA,164.41,1.054,-29.22,27.2,0.656,-13.14,34.98,24.39,5.26,0.23,-26.2,-29.22
+ensemble_diversified,APROVADA,267.12,1.228,-31.66,40.75,0.814,-14.06,55.98,37.63,5.34,0.235,-27.61,-31.66
+keltner_50_20_b25_btc_sma200,APROVADA,174.65,1.023,-25.74,22.29,0.565,-11.75,42.1,20.71,2.94,0.182,-23.15,-25.74
 dual_momentum_30_top2_asset_sma200_atr3,APROVADA,105.75,0.756,-34.33,29.5,0.702,-16.59,19.01,24.5,3.55,0.216,-32.85,-37.91
 ema_10_50_btc_sma200,APROVADA,187.61,1.014,-33.25,28.86,0.613,-16.85,45.18,26.99,5.41,0.239,-25.6,-34.93
+risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1,APROVADA,487.73,1.288,-40.26,71.28,1.02,-19.59,86.68,64.91,-4.05,0.16,-45.94,-40.26
+keltner_50_20_b25_btc_sma200__evo_42_5,APROVADA,147.14,0.988,-23.18,22.2,0.591,-11.16,41.76,20.33,6.72,0.258,-19.68,-23.18
 Buy & Hold BTC,referência,223.04,0.782,-76.63,-47.35,-0.473,-65.44,,,,,,

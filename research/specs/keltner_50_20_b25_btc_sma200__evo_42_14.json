@@ -1,0 +1,21 @@
+{
+  "name": "keltner_50_20_b25_btc_sma200__evo_42_14",
+  "hypothesis": "Mutação local (regime_filter) de keltner_50_20_b25_btc_sma200.",
+  "signal_type": "keltner_breakout",
+  "params": {
+    "ema_window": 50,
+    "atr_window": 20,
+    "band_mult": 2.5,
+    "exit_mult": 0.5
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "regime_buffer": 0.0,
+  "rs_filter": "none",
+  "rs_window": 30,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

@@ -1,0 +1,21 @@
+{
+  "name": "keltner_40_20_b2_x1_btc200_beat",
+  "hypothesis": "Keltner com saída mais larga (EMA - 1 ATR), histerese e só altcoins mais fortes que o BTC.",
+  "signal_type": "keltner_breakout",
+  "params": {
+    "ema_window": 40,
+    "atr_window": 20,
+    "band_mult": 2.0,
+    "exit_mult": 1.0
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "regime_buffer": 0.02,
+  "rs_filter": "beat_btc",
+  "rs_window": 30,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}

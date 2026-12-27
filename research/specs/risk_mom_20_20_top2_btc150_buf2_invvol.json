@@ -1,0 +1,20 @@
+{
+  "name": "risk_mom_20_20_top2_btc150_buf2_invvol",
+  "hypothesis": "Momentum curto ajustado ao risco com histerese no regime BTC e teto de vol 70%.",
+  "signal_type": "risk_adj_momentum",
+  "params": {
+    "lookback": 20,
+    "vol_lookback": 20,
+    "top_k": 2
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 150,
+  "regime_buffer": 0.02,
+  "rs_filter": "none",
+  "rs_window": 30,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": 0.7,
+  "vol_window": 20
+}

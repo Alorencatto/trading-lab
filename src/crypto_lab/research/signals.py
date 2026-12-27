@@ -24,14 +24,14 @@ def atr_wilder(df: pd.DataFrame, window: int = 14) -> pd.Series:
 
 def keltner_signal(df: pd.DataFrame, ema_window: int, atr_window: int, band_mult: float, exit_mult: float) -> pd.Series:
     """Entra quando o fechamento rompe a banda superior (EMA + band_mult × ATR).
-    Sai quando o fechamento fica abaixo da EMA ou da banda de saída (EMA - exit_mult × ATR);
+    Sai quando o fechamento fica abaixo da banda de saída (EMA - exit_mult × ATR);
     exit_mult = 0 equivale a sair abaixo da própria EMA."""
     close = df["close"]
     ema = close.ewm(span=ema_window, adjust=False, min_periods=ema_window).mean()
     atr = atr_wilder(df, atr_window)
     upper = ema + band_mult * atr
     exit_line = ema - exit_mult * atr
-    c, e, u, x = close.to_numpy(), ema.to_numpy(), upper.to_numpy(), exit_line.to_numpy()
+    c, u, x = close.to_numpy(), upper.to_numpy(), exit_line.to_numpy()
     out = np.zeros(len(df))
     st = 0
     for i in range(len(df)):
@@ -41,7 +41,7 @@ def keltner_signal(df: pd.DataFrame, ema_window: int, atr_window: int, band_mult
         if st == 0:
             if c[i] > u[i]:
                 st = 1
-        elif c[i] < e[i] or c[i] < x[i]:
+        elif c[i] < x[i]:
             st = 0
         out[i] = st
     return pd.Series(out, index=df.index)
@@ -145,17 +145,45 @@ def _base_state(df: pd.DataFrame, spec: StrategySpec) -> pd.Series:
     raise ValueError(f"sinal base não suportado: {spec.signal_type}")
 
 
+def _sma_regime_with_hysteresis(close: pd.Series, window: int, buffer: float) -> pd.Series:
+    """Filtro de tendência por SMA com histerese opcional (`buffer` em fração, ex.: 0.02 = ±2%).
+
+    Quando `buffer == 0`, equivale exatamente a `close > SMA(window)`.
+    Quando `buffer > 0`, só liga acima de `SMA × (1 + buffer)` e só desliga abaixo de `SMA × (1 - buffer)`,
+    evitando violinadas quando o preço oscila lateralmente sobre a média longa.
+    """
+    sma = close.rolling(window, min_periods=window).mean()
+    if buffer <= 0.0:
+        return (close > sma).fillna(False)
+    c = close.to_numpy()
+    m = sma.to_numpy()
+    up_mult = 1.0 + buffer
+    dn_mult = 1.0 - buffer
+    out = np.zeros(len(close), dtype=bool)
+    ok = False
+    for i in range(len(close)):
+        if np.isnan(m[i]) or np.isnan(c[i]):
+            ok = False
+            out[i] = False
+            continue
+        if not ok and c[i] > m[i] * up_mult:
+            ok = True
+        elif ok and c[i] < m[i] * dn_mult:
+            ok = False
+        out[i] = ok
+    return pd.Series(out, index=close.index)
+
+
 def _regime_ok(df: pd.DataFrame, spec: StrategySpec, btc: pd.DataFrame | None) -> pd.Series:
     if spec.regime_filter == "none":
         return pd.Series(True, index=df.index)
+    buf = float(getattr(spec, "regime_buffer", 0.0) or 0.0)
     if spec.regime_filter == "asset_sma":
-        sma = df["close"].rolling(spec.regime_window, min_periods=spec.regime_window).mean()
-        return (df["close"] > sma).fillna(False)
+        return _sma_regime_with_hysteresis(df["close"], spec.regime_window, buf)
     if spec.regime_filter == "btc_sma":
         if btc is None:
             raise ValueError("regime btc_sma requer dados de BTC/USDT")
-        sma = btc["close"].rolling(spec.regime_window, min_periods=spec.regime_window).mean()
-        ok = (btc["close"] > sma).fillna(False)
+        ok = _sma_regime_with_hysteresis(btc["close"], spec.regime_window, buf)
         return ok.reindex(df.index).fillna(False).astype(bool)
     raise ValueError(spec.regime_filter)
 
@@ -218,23 +246,86 @@ def _common_index(data: dict[str, pd.DataFrame]) -> pd.DatetimeIndex:
 
 def _dual_momentum_selection(data: dict[str, pd.DataFrame], spec: StrategySpec, idx) -> pd.DataFrame:
     """Seleção semanal: decisão no fechamento de domingo, vale a partir da segunda.
-    Top-k por retorno do lookback, exigindo momentum absoluto positivo."""
+    Top-k por retorno bruto (`dual_momentum`) ou retorno ajustado à volatilidade (`risk_adj_momentum`),
+    exigindo sempre momentum absoluto positivo (`ret > 0`)."""
     p = spec.params
     close = pd.DataFrame({s: data[s]["close"].reindex(idx) for s in data})
-    mom = close / close.shift(p["lookback"]) - 1
+    ret = close / close.shift(p["lookback"]) - 1.0
+    if spec.signal_type == "risk_adj_momentum":
+        v_win = p["vol_lookback"]
+        vol = close.pct_change().rolling(v_win, min_periods=v_win).std(ddof=1)
+        score_df = ret / vol.where(vol > 1e-12)
+    else:
+        score_df = ret
     sel = pd.DataFrame(0.0, index=idx, columns=close.columns)
     current = pd.Series(0.0, index=close.columns)
     for i, ts in enumerate(idx):
         if ts.weekday() == 6:
-            m = mom.iloc[i].dropna()
-            if len(m) == close.shape[1]:
-                ranked = m.sort_values(ascending=False, kind="mergesort")
+            sc = score_df.iloc[i].dropna()
+            rt = ret.iloc[i]
+            if rt.notna().all() and len(sc) > 0:
+                ranked = sc.sort_values(ascending=False, kind="mergesort")
                 current = pd.Series(0.0, index=close.columns)
                 for sym in ranked.index[: p["top_k"]]:
-                    if ranked[sym] > 0:
+                    if pd.notna(rt[sym]) and rt[sym] > 0:
                         current[sym] = 1.0
         sel.iloc[i] = current.to_numpy()
     return sel
+
+
+def _apply_relative_strength_filter(
+    states: pd.DataFrame,
+    data: dict[str, pd.DataFrame],
+    spec: StrategySpec,
+    idx: pd.DatetimeIndex,
+    btc: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, pd.Series]:
+    """Filtra altcoins por força relativa contra o BTC (`rs_filter`).
+
+    Retorna `(states_filtrados, extra_btc_slots)`:
+    - `beat_btc`: altcoin com retorno em `rs_window` inferior ao do BTC é zerada (fica em caixa).
+    - `fallback_btc`: além de zerar a altcoin que perde para o BTC, transfere essa vaga para `BTC/USDT`
+      quando o próprio BTC está aprovado pelo filtro de regime da estratégia.
+    """
+    rs_mode = getattr(spec, "rs_filter", "none") or "none"
+    extra_btc_slots = pd.Series(0.0, index=idx)
+    if rs_mode == "none" or btc is None:
+        return states, extra_btc_slots
+
+    rs_win = int(getattr(spec, "rs_window", 30) or 30)
+    btc_aligned = btc.reindex(idx)
+    btc_ret = btc_aligned["close"] / btc_aligned["close"].shift(rs_win) - 1.0
+    btc_reg_ok = _regime_ok(btc_aligned, spec, btc_aligned)
+
+    filtered = states.copy()
+    redirected = pd.Series(0.0, index=idx)
+    rs_exit_tol = -0.05  # histerese de 5 pp para evitar giro diário quando retorno ~= retorno do BTC
+    b_arr = btc_ret.to_numpy()
+    for s in states.columns:
+        if s == BTC:
+            continue
+        asset_close = data[s]["close"].reindex(idx)
+        a_arr = (asset_close / asset_close.shift(rs_win) - 1.0).to_numpy()
+        beats = np.zeros(len(idx), dtype=bool)
+        rs_ok = False
+        for i in range(len(idx)):
+            if np.isnan(a_arr[i]) or np.isnan(b_arr[i]):
+                rs_ok = False
+            else:
+                diff = a_arr[i] - b_arr[i]
+                if not rs_ok and diff >= 0.0:
+                    rs_ok = True
+                elif rs_ok and diff < rs_exit_tol:
+                    rs_ok = False
+            beats[i] = rs_ok
+        beats_s = pd.Series(beats, index=idx)
+        was_on = filtered[s] > 0
+        blocked_by_rs = was_on & (~beats_s)
+        filtered.loc[blocked_by_rs, s] = 0.0
+        if rs_mode == "fallback_btc" and BTC in states.columns:
+            redirected = redirected + (blocked_by_rs & btc_reg_ok).astype(float)
+
+    return filtered, redirected
 
 
 def generate_targets(spec: StrategySpec, data: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -243,7 +334,7 @@ def generate_targets(spec: StrategySpec, data: dict[str, pd.DataFrame]) -> pd.Da
     idx = _common_index(data)
     btc = data.get(BTC)
 
-    if spec.signal_type == "dual_momentum":
+    if spec.signal_type in ("dual_momentum", "risk_adj_momentum"):
         states = _dual_momentum_selection(data, spec, idx)
         # Regime e stop aplicados por ativo sobre a seleção.
         for s in symbols:
@@ -271,38 +362,46 @@ def generate_targets(spec: StrategySpec, data: dict[str, pd.DataFrame]) -> pd.Da
                             in_pos, blocked = False, True
                 out[i] = 1.0 if in_pos else 0.0
             states[s] = out
-        slot = 1.0 / spec.params["top_k"]
+        slot = 1.0 / min(spec.params["top_k"], n_assets)
     else:
         states = pd.DataFrame(
             {s: asset_position(data[s].reindex(idx), spec, btc.reindex(idx) if btc is not None else None) for s in symbols}
         )
         slot = 1.0 / n_assets
 
+    states, extra_btc_slots = _apply_relative_strength_filter(states, data, spec, idx, btc)
     active = states > 0
+    if BTC in active.columns and (extra_btc_slots > 0).any():
+        active[BTC] = active[BTC] | (extra_btc_slots > 0)
     weights = pd.DataFrame(0.0, index=idx, columns=symbols)
 
     if spec.sizing_mode == "equal":
-        weights = active.astype(float) * slot
+        weights = states.astype(float) * slot
+        if BTC in weights.columns and (extra_btc_slots > 0).any():
+            weights[BTC] = weights[BTC] + extra_btc_slots * slot
     else:
         vol = pd.DataFrame(
             {s: data[s]["close"].reindex(idx).pct_change().rolling(spec.vol_window, min_periods=spec.vol_window).std(ddof=1)
              for s in symbols}
         )
         inv = (1.0 / vol.where(vol > 0)).where(active)
-        # Pesos congelados enquanto o conjunto de ativos ativos não muda
+        slot_units = states.astype(float).copy()
+        if BTC in slot_units.columns and (extra_btc_slots > 0).any():
+            slot_units[BTC] = slot_units[BTC] + extra_btc_slots
+        # Pesos congelados enquanto a contagem de slots ativos por par não muda
         # (evita giro diário por drift da volatilidade).
         prev_key = None
         prev_w = pd.Series(0.0, index=symbols)
         for i in range(len(idx)):
-            key = tuple(active.iloc[i].to_numpy())
+            key = tuple(slot_units.iloc[i].to_numpy())
             if key != prev_key:
-                budget = slot * int(active.iloc[i].sum())
-                row = inv.iloc[i]
-                if active.iloc[i].any() and row[active.iloc[i]].notna().all():
+                budget = min(1.0, slot * float(slot_units.iloc[i].sum()))
+                row = inv.iloc[i] * slot_units.iloc[i]
+                if active.iloc[i].any() and inv.iloc[i][active.iloc[i]].notna().all() and row.sum() > 0:
                     w = row.fillna(0.0)
                     w = w / w.sum() * budget
                 else:
-                    w = active.iloc[i].astype(float) * slot
+                    w = slot_units.iloc[i] * slot
                 prev_w = w.reindex(symbols).fillna(0.0)
                 prev_key = key
             weights.iloc[i] = prev_w.to_numpy()

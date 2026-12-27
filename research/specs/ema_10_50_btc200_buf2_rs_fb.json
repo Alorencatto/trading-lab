@@ -1,0 +1,19 @@
+{
+  "name": "ema_10_50_btc200_buf2_rs_fb",
+  "hypothesis": "Cruzamento EMA 10/50 com histerese na SMA200 do BTC e fallback de força relativa para o BTC.",
+  "signal_type": "ema_cross",
+  "params": {
+    "fast": 10,
+    "slow": 50
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "regime_buffer": 0.02,
+  "rs_filter": "fallback_btc",
+  "rs_window": 30,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "equal",
+  "target_vol": null,
+  "vol_window": 20
+}
