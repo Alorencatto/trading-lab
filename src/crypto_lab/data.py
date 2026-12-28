@@ -25,7 +25,7 @@ BASE_URLS = [
     "https://api.binance.com/api/v3/klines",
 ]
 
-TF_MS = {"1d": 86_400_000, "4h": 4 * 3_600_000, "15m": 900_000}
+TF_MS = {"1d": 86_400_000, "4h": 4 * 3_600_000, "1h": 3_600_000, "15m": 900_000}
 LIMIT = 1000
 
 COLUMNS = ["timestamp", "open", "high", "low", "close", "volume"]
@@ -72,19 +72,23 @@ def _fetch_klines_ccxt(symbol: str, timeframe: str, start_ms: int) -> list[list]
     return [[r[0], r[1], r[2], r[3], r[4], r[5], r[0] + step - 1] for r in rows]
 
 
-def download_ohlcv(symbol: str, timeframe: str, start: str = START) -> pd.DataFrame:
-    """Baixa todas as velas FECHADAS desde `start` até a última vela fechada disponível."""
-    start_ms = int(pd.Timestamp(start, tz="UTC").timestamp() * 1000)
+def download_ohlcv(
+    symbol: str, timeframe: str, start: str = START, *, end: pd.Timestamp | None = None
+) -> pd.DataFrame:
+    """Baixa velas fechadas desde `start`, com limite opcional exclusivo em `end`."""
+    start_ms = int(pd.to_datetime(start, utc=True).timestamp() * 1000)
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    cutoff_ms = min(now_ms, int(end.timestamp() * 1000)) if end is not None else now_ms
+    rest_end_ms = cutoff_ms - 1 if end is not None else None
     rows: list[list] = []
     cursor = start_ms
     use_ccxt = False
-    while cursor < now_ms:
+    while cursor < cutoff_ms:
         try:
             if use_ccxt:
                 batch = _fetch_klines_ccxt(symbol, timeframe, cursor)
             else:
-                batch = _fetch_klines_rest(symbol, timeframe, cursor)
+                batch = _fetch_klines_rest(symbol, timeframe, cursor, rest_end_ms)
         except Exception:
             if use_ccxt:
                 raise
@@ -117,7 +121,7 @@ def download_ohlcv(symbol: str, timeframe: str, start: str = START) -> pd.DataFr
         }
     )
     # Descarta a vela ainda em formação (close_time no futuro).
-    df = df[df["close_time"] < now_ms]
+    df = df[df["close_time"] < cutoff_ms]
     df = df.drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
     df["timestamp"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
     return df[COLUMNS]

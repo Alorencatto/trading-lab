@@ -11,3 +11,15 @@ paper_state/telegram_offset.txt
 paper_state/LIVE_HALT
 advisory/*.md
 results/donchian_15m_btc/BTCUSDT_15m.csv
+
+.vendor/Kronos/
+.venv-kronos/
+
+results/btc_pullback_15m/
+paper_state/btc_pullback_15m.json
+paper_state/btc_pullback_15m.tmp
+paper_state/btc_pullback_15m.lock
+
+advisory/latest_radar.html
+advisory/latest_radar.json
+paper_state/reversal_v1.jsonl

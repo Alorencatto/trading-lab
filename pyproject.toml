@@ -13,6 +13,7 @@ dependencies = [
   "numpy",
   "matplotlib",
   "requests",
+  "python-dotenv",
 ]
 
 [project.optional-dependencies]

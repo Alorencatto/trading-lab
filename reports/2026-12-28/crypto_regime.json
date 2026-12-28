@@ -1,0 +1,70 @@
+{
+  "metadata": {
+    "as_of": "2026-12-28T15:05:48.460510+00:00",
+    "universe_size": 20
+  },
+  "components": {
+    "btc_trend": {
+      "score": 5,
+      "signal": "BEAR STACK (price < 50DMA < 200DMA); 200DMA falling",
+      "data_available": true,
+      "price": 48421.03,
+      "ma50": 55035.58,
+      "ma200": 68255.6,
+      "ma200_rising": false,
+      "ma200_direction": "falling"
+    },
+    "alt_breadth": {
+      "score": 10,
+      "signal": "0% of 19 tracked alts above 200DMA (11% above 50DMA)",
+      "data_available": true,
+      "pct_above_200dma": 0.0,
+      "pct_above_50dma": 10.5,
+      "universe_size": 19,
+      "skipped": []
+    },
+    "dominance": {
+      "score": 50,
+      "signal": "NO DATA: Need >= 31 daily dominance points",
+      "data_available": false
+    },
+    "funding": {
+      "score": 75,
+      "signal": "NEUTRAL (funding near baseline); avg 0.0005%/8h (~0.6% annualized) across 9 perps",
+      "data_available": true,
+      "avg_funding_8h": 5.393333333333334e-06,
+      "annualized_pct": 0.59,
+      "n_symbols": 9
+    },
+    "drawdown_vol": {
+      "score": 10,
+      "signal": "Drawdown 50.0% from 1y high; volatility elevated (top third of 1y range)",
+      "data_available": true,
+      "drawdown_pct": 50.03,
+      "realized_vol_30d": 0.9199,
+      "vol_percentile_1y": 1.0
+    },
+    "momentum_thrust": {
+      "score": 20,
+      "signal": "BROADLY NEGATIVE: 15% of 20 coins positive over 30d",
+      "data_available": true,
+      "pct_positive_30d": 15.0,
+      "universe_size": 20
+    }
+  },
+  "composite": {
+    "score": 21.2,
+    "zone": "RISK_OFF",
+    "guidance": "Defensive market conditions observed; review existing risk controls",
+    "effective_weights": {
+      "btc_trend": 0.2941,
+      "alt_breadth": 0.2353,
+      "funding": 0.1765,
+      "drawdown_vol": 0.1765,
+      "momentum_thrust": 0.1176
+    },
+    "components_available": 5,
+    "components_total": 6,
+    "available_weight": 0.85
+  }
+}

@@ -58,6 +58,8 @@ def run_once(args) -> dict:
     print("  (Pronto para anexar ou colar no ChatGPT, Claude, Gemini ou outra IA de sua preferência.)")
     print()
 
+    if res.get("radar"):
+        print(f"Radar local · {res['radar']['status']} · {args.out_dir / 'latest_radar.html'}")
     ai_res = None
     if args.ask_ai:
         print("Consultando IA configurada no .env sobre o dossiê gerado...")

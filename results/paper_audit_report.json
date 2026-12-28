@@ -1,0 +1,715 @@
+{
+  "generated_at_utc": "2026-12-28 12:12:38 UTC",
+  "price_source": "preço spot ao vivo (Binance)",
+  "databases_audited": 6,
+  "reports": [
+    {
+      "db_path": "/Users/alorencatto/Developer/crypto-trading-lab/paper_state/paper_trading.db",
+      "db_name": "paper_trading.db",
+      "mode": "local",
+      "strategy": "donchian_1d",
+      "timeframe": "1d",
+      "universe_label": "core4",
+      "symbols": [
+        "BTC/USDT",
+        "ETH/USDT",
+        "SOL/USDT",
+        "BNB/USDT"
+      ],
+      "created_at_utc": "2026-12-27 07:56:05 UTC",
+      "initial_capital": 10000.0,
+      "cash": 10000.0,
+      "positions_value": 0.0,
+      "equity": 10000.0,
+      "return_pct": 0.0,
+      "peak_equity": 10000.0,
+      "current_drawdown_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "kill_switch": false,
+      "processed_count": 2,
+      "first_candle_utc": "2026-12-26 00:00:00",
+      "last_candle_utc": "2026-12-27 00:00:00",
+      "orders_count": 0,
+      "buys_count": 0,
+      "sells_count": 0,
+      "total_fees_usdt": 0,
+      "exposure_pct": 0.0,
+      "avg_delay_minutes": 493.70833333333337,
+      "max_delay_minutes": 511.06666666666666,
+      "last_delay_minutes": 511.06666666666666,
+      "max_abs_price_drift_pct": null,
+      "shadow_equity": 10000.0,
+      "shadow_return_pct": 0.0,
+      "shadow_max_drawdown_pct": 0.0,
+      "tracking_diff_pct": 0.0,
+      "btc_equity": 9753.688116102163,
+      "btc_return_pct": -2.463118838978373,
+      "btc_gross_return_pct": -2.316764748796263,
+      "btc_max_drawdown_pct": -2.463118838978373,
+      "alpha_vs_btc_pct": 2.463118838978373,
+      "audit_status": "WARN",
+      "checks_passed": [
+        "continuidade_velas",
+        "reconciliacao_contabil",
+        "acoes_vs_backtest",
+        "pesos_alvo_atuais",
+        "alinhamento_posicoes"
+      ],
+      "issues": [
+        {
+          "severity": "WARN",
+          "code": "late_cycle_execution",
+          "message": "Último ciclo rodou 511 min após o fechamento da vela (verifique sleep/horário às 21:00 BRT)."
+        }
+      ],
+      "positions_detail": [
+        {
+          "symbol": "BTC/USDT",
+          "qty": 0.0,
+          "price": 48203.16,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "ETH/USDT",
+          "qty": 0.0,
+          "price": 1533.37,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "SOL/USDT",
+          "qty": 0.0,
+          "price": 58.59,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "BNB/USDT",
+          "qty": 0.0,
+          "price": 455.0,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        }
+      ],
+      "snapshots_curve": [
+        {
+          "candle_open_utc": "2026-12-26 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9985.017481269357
+        },
+        {
+          "candle_open_utc": "2026-12-27 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9972.026906023795
+        },
+        {
+          "candle_open_utc": "AGORA",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9753.688116102163
+        }
+      ]
+    },
+    {
+      "db_path": "/Users/alorencatto/Developer/crypto-trading-lab/paper_state/paper_trading_dual_momentum_30_top2_asset_sma200_atr3.db",
+      "db_name": "paper_trading_dual_momentum_30_top2_asset_sma200_atr3.db",
+      "mode": "local",
+      "strategy": "research:dual_momentum_30_top2_asset_sma200_atr3",
+      "timeframe": "1d",
+      "universe_label": "core4",
+      "symbols": [
+        "BTC/USDT",
+        "ETH/USDT",
+        "SOL/USDT",
+        "BNB/USDT"
+      ],
+      "created_at_utc": "2026-12-27 08:09:12 UTC",
+      "initial_capital": 10000.0,
+      "cash": 10000.0,
+      "positions_value": 0.0,
+      "equity": 10000.0,
+      "return_pct": 0.0,
+      "peak_equity": 10000.0,
+      "current_drawdown_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "kill_switch": false,
+      "processed_count": 2,
+      "first_candle_utc": "2026-12-26 00:00:00",
+      "last_candle_utc": "2026-12-27 00:00:00",
+      "orders_count": 0,
+      "buys_count": 0,
+      "sells_count": 0,
+      "total_fees_usdt": 0,
+      "exposure_pct": 0.0,
+      "avg_delay_minutes": 495.5083333333333,
+      "max_delay_minutes": 501.56666666666666,
+      "last_delay_minutes": 501.56666666666666,
+      "max_abs_price_drift_pct": null,
+      "shadow_equity": 10000.0,
+      "shadow_return_pct": 0.0,
+      "shadow_max_drawdown_pct": 0.0,
+      "tracking_diff_pct": 0.0,
+      "btc_equity": 9753.688116102163,
+      "btc_return_pct": -2.463118838978373,
+      "btc_gross_return_pct": -2.316764748796263,
+      "btc_max_drawdown_pct": -2.463118838978373,
+      "alpha_vs_btc_pct": 2.463118838978373,
+      "audit_status": "WARN",
+      "checks_passed": [
+        "continuidade_velas",
+        "reconciliacao_contabil",
+        "acoes_vs_backtest",
+        "pesos_alvo_atuais",
+        "alinhamento_posicoes"
+      ],
+      "issues": [
+        {
+          "severity": "WARN",
+          "code": "late_cycle_execution",
+          "message": "Último ciclo rodou 502 min após o fechamento da vela (verifique sleep/horário às 21:00 BRT)."
+        }
+      ],
+      "positions_detail": [
+        {
+          "symbol": "BTC/USDT",
+          "qty": 0.0,
+          "price": 48203.16,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "ETH/USDT",
+          "qty": 0.0,
+          "price": 1533.37,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "SOL/USDT",
+          "qty": 0.0,
+          "price": 58.59,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "BNB/USDT",
+          "qty": 0.0,
+          "price": 455.0,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        }
+      ],
+      "snapshots_curve": [
+        {
+          "candle_open_utc": "2026-12-26 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9985.017481269357
+        },
+        {
+          "candle_open_utc": "2026-12-27 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9972.026906023795
+        },
+        {
+          "candle_open_utc": "AGORA",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9753.688116102163
+        }
+      ]
+    },
+    {
+      "db_path": "/Users/alorencatto/Developer/crypto-trading-lab/paper_state/paper_trading_ema_10_50_btc_sma200.db",
+      "db_name": "paper_trading_ema_10_50_btc_sma200.db",
+      "mode": "local",
+      "strategy": "research:ema_10_50_btc_sma200",
+      "timeframe": "1d",
+      "universe_label": "core4",
+      "symbols": [
+        "BTC/USDT",
+        "ETH/USDT",
+        "SOL/USDT",
+        "BNB/USDT"
+      ],
+      "created_at_utc": "2026-12-27 13:38:03 UTC",
+      "initial_capital": 10000.0,
+      "cash": 10000.0,
+      "positions_value": 0.0,
+      "equity": 10000.0,
+      "return_pct": 0.0,
+      "peak_equity": 10000.0,
+      "current_drawdown_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "kill_switch": false,
+      "processed_count": 2,
+      "first_candle_utc": "2026-12-26 00:00:00",
+      "last_candle_utc": "2026-12-27 00:00:00",
+      "orders_count": 0,
+      "buys_count": 0,
+      "sells_count": 0,
+      "total_fees_usdt": 0,
+      "exposure_pct": 0.0,
+      "avg_delay_minutes": 660.25,
+      "max_delay_minutes": 818.5,
+      "last_delay_minutes": 502.0,
+      "max_abs_price_drift_pct": null,
+      "shadow_equity": 10000.0,
+      "shadow_return_pct": 0.0,
+      "shadow_max_drawdown_pct": 0.0,
+      "tracking_diff_pct": 0.0,
+      "btc_equity": 9753.688116102163,
+      "btc_return_pct": -2.463118838978373,
+      "btc_gross_return_pct": -2.316764748796263,
+      "btc_max_drawdown_pct": -2.463118838978373,
+      "alpha_vs_btc_pct": 2.463118838978373,
+      "audit_status": "WARN",
+      "checks_passed": [
+        "continuidade_velas",
+        "reconciliacao_contabil",
+        "acoes_vs_backtest",
+        "pesos_alvo_atuais",
+        "alinhamento_posicoes"
+      ],
+      "issues": [
+        {
+          "severity": "WARN",
+          "code": "late_cycle_execution",
+          "message": "Último ciclo rodou 502 min após o fechamento da vela (verifique sleep/horário às 21:00 BRT)."
+        }
+      ],
+      "positions_detail": [
+        {
+          "symbol": "BTC/USDT",
+          "qty": 0.0,
+          "price": 48203.16,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "ETH/USDT",
+          "qty": 0.0,
+          "price": 1533.37,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "SOL/USDT",
+          "qty": 0.0,
+          "price": 58.59,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "BNB/USDT",
+          "qty": 0.0,
+          "price": 455.0,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        }
+      ],
+      "snapshots_curve": [
+        {
+          "candle_open_utc": "2026-12-26 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9985.017481269357
+        },
+        {
+          "candle_open_utc": "2026-12-27 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9972.026906023795
+        },
+        {
+          "candle_open_utc": "AGORA",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9753.688116102163
+        }
+      ]
+    },
+    {
+      "db_path": "/Users/alorencatto/Developer/crypto-trading-lab/paper_state/paper_trading_ensemble.db",
+      "db_name": "paper_trading_ensemble.db",
+      "mode": "local",
+      "strategy": "research:ensemble_3way",
+      "timeframe": "1d",
+      "universe_label": "core4",
+      "symbols": [
+        "BTC/USDT",
+        "ETH/USDT",
+        "SOL/USDT",
+        "BNB/USDT"
+      ],
+      "created_at_utc": "2026-12-27 08:49:40 UTC",
+      "initial_capital": 10000.0,
+      "cash": 10000.0,
+      "positions_value": 0.0,
+      "equity": 10000.0,
+      "return_pct": 0.0,
+      "peak_equity": 10000.0,
+      "current_drawdown_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "kill_switch": false,
+      "processed_count": 2,
+      "first_candle_utc": "2026-12-26 00:00:00",
+      "last_candle_utc": "2026-12-27 00:00:00",
+      "orders_count": 0,
+      "buys_count": 0,
+      "sells_count": 0,
+      "total_fees_usdt": 0,
+      "exposure_pct": 0.0,
+      "avg_delay_minutes": 520.8,
+      "max_delay_minutes": 530.1,
+      "last_delay_minutes": 511.5,
+      "max_abs_price_drift_pct": null,
+      "shadow_equity": 10000.0,
+      "shadow_return_pct": 0.0,
+      "shadow_max_drawdown_pct": 0.0,
+      "tracking_diff_pct": 0.0,
+      "btc_equity": 9753.688116102163,
+      "btc_return_pct": -2.463118838978373,
+      "btc_gross_return_pct": -2.316764748796263,
+      "btc_max_drawdown_pct": -2.463118838978373,
+      "alpha_vs_btc_pct": 2.463118838978373,
+      "audit_status": "WARN",
+      "checks_passed": [
+        "continuidade_velas",
+        "reconciliacao_contabil",
+        "acoes_vs_backtest",
+        "pesos_alvo_atuais",
+        "alinhamento_posicoes"
+      ],
+      "issues": [
+        {
+          "severity": "WARN",
+          "code": "late_cycle_execution",
+          "message": "Último ciclo rodou 512 min após o fechamento da vela (verifique sleep/horário às 21:00 BRT)."
+        }
+      ],
+      "positions_detail": [
+        {
+          "symbol": "BTC/USDT",
+          "qty": 0.0,
+          "price": 48203.16,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "ETH/USDT",
+          "qty": 0.0,
+          "price": 1533.37,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "SOL/USDT",
+          "qty": 0.0,
+          "price": 58.59,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "BNB/USDT",
+          "qty": 0.0,
+          "price": 455.0,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        }
+      ],
+      "snapshots_curve": [
+        {
+          "candle_open_utc": "2026-12-26 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9985.017481269357
+        },
+        {
+          "candle_open_utc": "2026-12-27 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9972.026906023795
+        },
+        {
+          "candle_open_utc": "AGORA",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9753.688116102163
+        }
+      ]
+    },
+    {
+      "db_path": "/Users/alorencatto/Developer/crypto-trading-lab/paper_state/paper_trading_keltner_50_20_b25_btc_sma200.db",
+      "db_name": "paper_trading_keltner_50_20_b25_btc_sma200.db",
+      "mode": "local",
+      "strategy": "research:keltner_50_20_b25_btc_sma200",
+      "timeframe": "1d",
+      "universe_label": "core4",
+      "symbols": [
+        "BTC/USDT",
+        "ETH/USDT",
+        "SOL/USDT",
+        "BNB/USDT"
+      ],
+      "created_at_utc": "2026-12-27 08:29:32 UTC",
+      "initial_capital": 10000.0,
+      "cash": 10000.0,
+      "positions_value": 0.0,
+      "equity": 10000.0,
+      "return_pct": 0.0,
+      "peak_equity": 10000.0,
+      "current_drawdown_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "kill_switch": false,
+      "processed_count": 2,
+      "first_candle_utc": "2026-12-26 00:00:00",
+      "last_candle_utc": "2026-12-27 00:00:00",
+      "orders_count": 0,
+      "buys_count": 0,
+      "sells_count": 0,
+      "total_fees_usdt": 0,
+      "exposure_pct": 0.0,
+      "avg_delay_minutes": 505.5583333333333,
+      "max_delay_minutes": 509.96666666666664,
+      "last_delay_minutes": 501.15,
+      "max_abs_price_drift_pct": null,
+      "shadow_equity": 10000.0,
+      "shadow_return_pct": 0.0,
+      "shadow_max_drawdown_pct": 0.0,
+      "tracking_diff_pct": 0.0,
+      "btc_equity": 9753.688116102163,
+      "btc_return_pct": -2.463118838978373,
+      "btc_gross_return_pct": -2.316764748796263,
+      "btc_max_drawdown_pct": -2.463118838978373,
+      "alpha_vs_btc_pct": 2.463118838978373,
+      "audit_status": "WARN",
+      "checks_passed": [
+        "continuidade_velas",
+        "reconciliacao_contabil",
+        "acoes_vs_backtest",
+        "pesos_alvo_atuais",
+        "alinhamento_posicoes"
+      ],
+      "issues": [
+        {
+          "severity": "WARN",
+          "code": "late_cycle_execution",
+          "message": "Último ciclo rodou 501 min após o fechamento da vela (verifique sleep/horário às 21:00 BRT)."
+        }
+      ],
+      "positions_detail": [
+        {
+          "symbol": "BTC/USDT",
+          "qty": 0.0,
+          "price": 48203.16,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "ETH/USDT",
+          "qty": 0.0,
+          "price": 1533.37,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "SOL/USDT",
+          "qty": 0.0,
+          "price": 58.59,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "BNB/USDT",
+          "qty": 0.0,
+          "price": 455.0,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        }
+      ],
+      "snapshots_curve": [
+        {
+          "candle_open_utc": "2026-12-26 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9985.017481269357
+        },
+        {
+          "candle_open_utc": "2026-12-27 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9972.026906023795
+        },
+        {
+          "candle_open_utc": "AGORA",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9753.688116102163
+        }
+      ]
+    },
+    {
+      "db_path": "/Users/alorencatto/Developer/crypto-trading-lab/paper_state/paper_trading_risk_mom_20_20_top2_btc150_buf2_invvol.db",
+      "db_name": "paper_trading_risk_mom_20_20_top2_btc150_buf2_invvol.db",
+      "mode": "local",
+      "strategy": "research:risk_mom_20_20_top2_btc150_buf2_invvol",
+      "timeframe": "1d",
+      "universe_label": "core4",
+      "symbols": [
+        "BTC/USDT",
+        "ETH/USDT",
+        "SOL/USDT",
+        "BNB/USDT"
+      ],
+      "created_at_utc": "2026-12-27 19:22:20 UTC",
+      "initial_capital": 10000.0,
+      "cash": 10000.0,
+      "positions_value": 0.0,
+      "equity": 10000.0,
+      "return_pct": 0.0,
+      "peak_equity": 10000.0,
+      "current_drawdown_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "kill_switch": false,
+      "processed_count": 2,
+      "first_candle_utc": "2026-12-26 00:00:00",
+      "last_candle_utc": "2026-12-27 00:00:00",
+      "orders_count": 0,
+      "buys_count": 0,
+      "sells_count": 0,
+      "total_fees_usdt": 0,
+      "exposure_pct": 0.0,
+      "avg_delay_minutes": 832.6166666666667,
+      "max_delay_minutes": 1162.8166666666666,
+      "last_delay_minutes": 502.4166666666667,
+      "max_abs_price_drift_pct": null,
+      "shadow_equity": 10000.0,
+      "shadow_return_pct": 0.0,
+      "shadow_max_drawdown_pct": 0.0,
+      "tracking_diff_pct": 0.0,
+      "btc_equity": 9753.688116102163,
+      "btc_return_pct": -2.463118838978373,
+      "btc_gross_return_pct": -2.316764748796263,
+      "btc_max_drawdown_pct": -2.463118838978373,
+      "alpha_vs_btc_pct": 2.463118838978373,
+      "audit_status": "WARN",
+      "checks_passed": [
+        "continuidade_velas",
+        "reconciliacao_contabil",
+        "acoes_vs_backtest",
+        "pesos_alvo_atuais",
+        "alinhamento_posicoes"
+      ],
+      "issues": [
+        {
+          "severity": "WARN",
+          "code": "late_cycle_execution",
+          "message": "Último ciclo rodou 502 min após o fechamento da vela (verifique sleep/horário às 21:00 BRT)."
+        }
+      ],
+      "positions_detail": [
+        {
+          "symbol": "BTC/USDT",
+          "qty": 0.0,
+          "price": 48203.16,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "ETH/USDT",
+          "qty": 0.0,
+          "price": 1533.37,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "SOL/USDT",
+          "qty": 0.0,
+          "price": 58.59,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        },
+        {
+          "symbol": "BNB/USDT",
+          "qty": 0.0,
+          "price": 455.0,
+          "value_usdt": 0.0,
+          "effective_weight_pct": 0.0,
+          "target_weight_pct": 0.0,
+          "stored_target_pct": 0.0
+        }
+      ],
+      "snapshots_curve": [
+        {
+          "candle_open_utc": "2026-12-26 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9985.017481269357
+        },
+        {
+          "candle_open_utc": "2026-12-27 00:00:00",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9972.026906023795
+        },
+        {
+          "candle_open_utc": "AGORA",
+          "paper_equity": 10000.0,
+          "shadow_equity": 10000.0,
+          "btc_equity": 9753.688116102163
+        }
+      ]
+    }
+  ]
+}

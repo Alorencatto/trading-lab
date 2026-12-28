@@ -1,0 +1,21 @@
+/Users/alorencatto/Developer/crypto-trading-lab/.venv/lib/python3.9/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+
+==============================================================================================
+MODO CONSULTIVO (ADVISORY) — NENHUMA ORDEM FOI EXECUTADA
+==============================================================================================
+Vela fechada avaliada: 2026-12-27 | Preços: preço spot ao vivo (Binance)
+Modelos consolidados:  6 (0 sugerindo rebalanceamento, 0 ordem(ns) proposta(s))
+  • donchian_1d (local)                              -> HOLD      | Alvo: 100% CAIXA (USDT)
+  • dual_momentum_30_top2_asset_sma200_atr3 (local)  -> HOLD      | Alvo: 100% CAIXA (USDT)
+  • ema_10_50_btc_sma200 (local)                     -> HOLD      | Alvo: 100% CAIXA (USDT)
+  • ensemble_3way (local)                            -> HOLD      | Alvo: 100% CAIXA (USDT)
+  • keltner_50_20_b25_btc_sma200 (local)             -> HOLD      | Alvo: 100% CAIXA (USDT)
+  • risk_mom_20_20_top2_btc150_buf2_invvol (local)   -> HOLD      | Alvo: 100% CAIXA (USDT)
+
+Dossiê completo salvo em:
+  -> reports/2026-12-28/btc_local/latest_briefing.md
+  -> reports/2026-12-28/btc_local/briefing_2026-12-27.md
+  (Pronto para anexar ou colar no ChatGPT, Claude, Gemini ou outra IA de sua preferência.)
+
+Radar local · 4/4 em caixa · alvo · reports/2026-12-28/btc_local/latest_radar.html

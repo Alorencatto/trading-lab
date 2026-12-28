@@ -1,0 +1,22 @@
+2026-12-27 15:29:01,778 ERROR Falha: Esta API Key não tem 'Enable Spot & Margin Trading' ativo na Binance.
+Traceback (most recent call last):
+  File "/Users/alorencatto/Developer/crypto-trading-lab/scripts/paper_trade.py", line 251, in main
+    print_cycle(trader.run_cycle())
+  File "/Users/alorencatto/Developer/crypto-trading-lab/src/crypto_lab/paper/runner.py", line 365, in run_cycle
+    self.ensure_initialized()
+  File "/Users/alorencatto/Developer/crypto-trading-lab/src/crypto_lab/paper/runner.py", line 224, in ensure_initialized
+    self._validate_live_preflight(self.capital, self.max_drawdown)
+  File "/Users/alorencatto/Developer/crypto-trading-lab/src/crypto_lab/paper/runner.py", line 213, in _validate_live_preflight
+    self.live.verify_key_restrictions()
+  File "/Users/alorencatto/Developer/crypto-trading-lab/src/crypto_lab/paper/live.py", line 331, in verify_key_restrictions
+    raise LiveSafetyError(
+crypto_lab.paper.live.LiveSafetyError: Esta API Key não tem 'Enable Spot & Margin Trading' ativo na Binance.
+2026-12-27 16:20:38,346 ERROR Falha: O estado salvo é da estratégia 'research:ensemble_2way', mas foi pedida 'research:ensemble_diversified'. Use --reset para recomeçar com outra estratégia.
+Traceback (most recent call last):
+  File "/Users/alorencatto/Developer/crypto-trading-lab/scripts/paper_trade.py", line 301, in main
+    print_status(trader.status())
+  File "/Users/alorencatto/Developer/crypto-trading-lab/src/crypto_lab/paper/runner.py", line 618, in status
+    self.ensure_initialized()  # aplica a migração do ledger em bancos antigos
+  File "/Users/alorencatto/Developer/crypto-trading-lab/src/crypto_lab/paper/runner.py", line 241, in ensure_initialized
+    raise RuntimeError(
+RuntimeError: O estado salvo é da estratégia 'research:ensemble_2way', mas foi pedida 'research:ensemble_diversified'. Use --reset para recomeçar com outra estratégia.

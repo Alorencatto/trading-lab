@@ -5,6 +5,75 @@ O objetivo é pesquisar e validar estratégias com rigor (custos reais, sem vié
 antecipação e com separação treino/validação) **antes** de qualquer dinheiro real.
 Por padrão, nada envia ordens reais: o modo `live` fica bloqueado até dupla confirmação explícita.
 
+## Radar diário das quatro carteiras locais
+
+Na raiz do projeto, rode após o fechamento diário (00h UTC, 21h em Brasília).
+
+```bash
+.venv/bin/python scripts/daily_local.py
+open advisory/latest_radar.html
+```
+
+O comando atualiza o cache uma vez, confere a vela, gera o dossiê preliminar e processa Keltner, Dual momentum, EMA e Momentum ajustado ao risco com os mesmos preços públicos. Depois atualiza os relatórios em `results/` e o dossiê final em `advisory/latest_briefing.md`. A referência de 15 USDT serve para a análise. Os bancos mantêm seus capitais simulados. Os ciclos já gravados são ignorados em uma repetição. Se houver interrupção entre carteiras, rode de novo. Não há agendamento, envio ao Telegram nem acesso a uma conta de negociação nesse comando.
+
+Para consultar sem atualizar os ledgers, use `.venv/bin/python scripts/ai_advisor.py --mode local --capital 15 --refresh`. Troque `--refresh` por `--offline` para trabalhar só com o cache. A rotina manual continua disponível.
+
+O HTML é autônomo e pode ser incorporado em um iframe local. Para integrar os dados, leia `advisory/latest_radar.json` e verifique `candle` (ontem em UTC), `generated` e `errors` antes de exibir `status`. Cada item de `models` contém alvos e mudanças em frações de capital, atrasos em minutos e alertas. Uma mudança de alvo não é uma ordem. A auditoria é recalculada dos bancos a cada geração. Confira os avisos mesmo se a lista de erros estiver vazia. O painel usa apenas BTC, ETH, SOL e BNB. O dossiê também inclui dados auxiliares, inclusive outros modelos.
+
+### Critérios de interpretação
+
+- A lógica adapta [Crypto Regime Analyzer](https://github.com/tradermonty/claude-trading-skills/tree/9d63d606f18b5c76aaf521597ddaa461a88db3d5/skills/crypto-regime-analyzer) ao histórico disponível. Mede tendência, amplitude, impulso e volatilidade. Não infere dominância global ou funding a partir de quatro pares nem atribui probabilidades a um escore.
+- A adaptação de [Breakout Breadth Analyzer](https://github.com/tradermonty/claude-trading-skills/tree/9d63d606f18b5c76aaf521597ddaa461a88db3d5/skills/breakout-breadth-analyzer) usa máximas de 20 dias, cinco fechamentos de acompanhamento e duas janelas de 20 dias já concluídos. Zero eventos significa ausência de amostra.
+- [Exposure Coach](https://github.com/tradermonty/claude-trading-skills/tree/9d63d606f18b5c76aaf521597ddaa461a88db3d5/skills/exposure-coach) inspirou a separação entre contexto e exposição. [Backtest Expert](https://github.com/tradermonty/claude-trading-skills/tree/9d63d606f18b5c76aaf521597ddaa461a88db3d5/skills/backtest-expert) orientou a comparação com custos dobrados. Os quatro modelos conservam as regras originais.
+- O estudo de caixa reconstitui pesos com as especificações atuais. Conta a transição do conjunto para exposição zero após 200 dias de histórico, ignora sobreposições e compara a compra hipotética de BTC na abertura seguinte à venda na abertura sete dias depois. O comparativo usa semanas consecutivas do mesmo histórico. A janela desde 2025 também pode ter influenciado a seleção. Universo fixo, custos aproximados e execução idealizada limitam a extrapolação. Não representa o desempenho dos ledgers nem o retorno esperado de permanecer em caixa por mais um dia.
+
+### Reversão antecipada de BTC · v1 experimental
+
+O comando diário também acompanha uma carteira independente de 15 USDT em `paper_state/reversal_v1.jsonl`. Os comandos consultivos leem a última marcação. O sinal e os resultados aparecem em `reversal` no JSON, no HTML e no dossiê local. O modelo fica fora da média dos quatro principais e não envia ordens.
+
+- Para entrar, pelo menos um dos dez fechamentos anteriores precisa ter ficado 15% ou mais abaixo do maior fechamento dos 60 dias terminados naquela data. O BTC deve fechar acima da máxima intradiária dos cinco dias anteriores e da EMA10. O volume precisa alcançar a mediana positiva dos 20 dias anteriores e pelo menos três de BTC, ETH, SOL e BNB devem fechar acima das respectivas EMA10.
+- A entrada destina 50% do caixa a BTC, incluindo custos. O peso pode variar com o preço. A saída integral ocorre ao fechar abaixo da EMA10, no stop móvel ou após 15 dias. O stop é o máximo desde o sinal de entrada de cada fechamento menos duas vezes o ATR de 14 dias daquela data. Só é verificado no fechamento, sem garantia de preço.
+- A carteira usa a cotação pública do ciclo, 0,10% de taxa e 0,05% de slippage por lado, com mínimo simulado de 5 USDT. Registra no máximo uma linha por vela. Se o modelo já estava comprado ao iniciar ou se o ciclo de entrada foi perdido, aguarda uma nova entrada. Uma saída abaixo do mínimo fica pendente enquanto o alvo for caixa.
+- A simulação histórica usa a abertura seguinte, sem mínimo ou arredondamento de lote. Cada período começa em caixa e recebe o peso da véspera. As posições abertas são marcadas ao fechamento. A referência de 50% em BTC mantém a outra metade em USDT sem rebalanceamento. Os parâmetros são hipóteses fixas, sem ajuste de desempenho. O período desde 2025 foi examinado no desenvolvimento e requer confirmação prospectiva.
+
+### Reversão v2 · pesquisa comparativa
+
+Execute `.venv/bin/python scripts/backtest_reversal.py` para gerar o [relatório comparativo](results/reversal/report.md), gráfico, sinais, operações e patrimônio diário com os caches locais de 1d e 4h. A simulação usa o mesmo motor da v1. O radar diário exibe a v2 em `reversal_v2` para acompanhamento, sem alterar o ledger da v1 ou o consenso.
+
+A versão `combinada` aceita a pior queda da janela de dez dias apenas entre 15% e 30%. Além das saídas originais, encerra quando o fechamento volta ao nível de rompimento ou abaixo dele, ou se o terceiro fechamento após o sinal não supera o fechamento da entrada teórica. A negociação simulada acontece na abertura seguinte. A escolha usou 2021–2024. O histórico de 2025 em diante já era conhecido para a v1. Os testes de sensibilidade, concentração e atraso servem para diagnosticar fragilidades.
+
+### Reversão v3 · correções de BTC em tendência de alta
+
+A rotina consultiva mostra `reversal_v3` no radar, sem alterar o consenso, os pesos ou os ledgers. O gatilho combina RSI de Wilder de dois dias abaixo de 15 e fechamento acima da média simples de 100 dias. Simula 50% em BTC na abertura seguinte e sai ao fechar acima da média de cinco dias, alcançar o stop móvel de 2,5 ATR14 no fechamento ou completar cinco dias.
+
+```bash
+.venv/bin/python scripts/backtest_reversal_v3.py
+.venv/bin/python scripts/check_reversal_capital.py
+```
+
+O [relatório](results/reversal_v3/report.md) compara cinco famílias e quatro janelas sobre os caches locais. O recorte anterior começa em 20/07/2021 para acomodar 200 dias de aquecimento. Na comparação da v2 anterior o aquecimento era de 70 dias. As regras foram escolhidas olhando o próprio intervalo de 2025–2026. Não há validação independente. Os [testes de capital](results/reversal_v3/capital.csv) comparam 15 USDT com e sem passo hipotético de 0,00001 BTC e mínimo de 5 USDT. Não reproduzem o histórico de regras da corretora.
+
+### Reversão v4 · seleção entre BTC, ETH e BNB
+
+Rode `.venv/bin/python scripts/backtest_reversal_v4.py` para reconstruir a [comparação com a V3](results/reversal_v4/report.md) usando os caches de 1d e 4h. Os sinais correntes ficam em `reversal_v4` no JSON local, no HTML e no dossiê. A V4 não movimenta carteiras nem vota no consenso.
+
+- O filtro de regime exige dois dos três ativos acima da SMA100. Cada candidato precisa superar a própria SMA100, ter RSI2 abaixo de 15 e volume de 0,5 a 1,5 vez a mediana dos 20 dias anteriores.
+- Entre os dois primeiros por retorno de 30 dias, vence o elegível mais forte. Empates seguem a ordem BTC, ETH e BNB. Só há uma posição de 50% na entrada, mantida até a saída pelas regras da V3. Uma troca de liderança não gera rebalanceamento.
+- O relatório inclui todas as combinações de filtros e uma variante exploratória com força de 20 dias. A V4 padrão mantém 30 dias. O estudo não inclui restrições de lote, mínimo de ordem ou profundidade. Os testes de atraso usam os horários disponíveis em comum.
+
+### Reversão V5 · carteira adaptativa de pesquisa
+
+A rotina local calcula `reversal_v5` no JSON, HTML e dossiê a partir de velas fechadas. A V5 simula uma carteira independente desde 2023. Não altera os ledgers, a votação dos quatro modelos ou a conta na corretora. Os limites por ativo usam o capital de referência. Os choques sobre a posição simulada usam o patrimônio acumulado.
+
+Para refazer a comparação completa com 15 USDT e os caches de 1d e 4h, use `.venv/bin/python scripts/backtest_reversal_v5.py`. O [relatório](results/reversal_v5/report.md) e os CSVs ficam em `results/reversal_v5/`. O dossiê diário recalcula risco e simulações da V5. Os arquivos da comparação completa só são atualizados pelo comando de backtest.
+
+1. **Seleção.** Usa entradas novas de V3 e V4 20d. Se ambas sinalizam BTC, consolida em uma posição. Se discordam, prioriza a V4 20d quando os três ativos estão acima da SMA100 e a V3 nos demais casos. Se o primeiro lote for inviável, tenta o outro sinal. Durante a posição só segue a saída do modelo escolhido. Não reaproveita sinal antigo.
+2. **Risco.** VaR histórico e média das piores perdas (ES) a 95% e 99% sobre até 180 retornos diários. A cauda de 1% tem poucas observações. O motor mede o impacto de choques imediatos, sem supor que o stop será executado. Atrasos e custos são testados separadamente.
+3. **Tamanho.** Divide a meta anual pela volatilidade de 20 dias anualizada por √365, respeitando teto de 50% e orçamento de 6% do capital para ES99 diário. Os limites valem na entrada. A quantidade é arredondada para baixo em passos hipotéticos de 0,00001 BTC, 0,0001 ETH e 0,001 BNB. Se o valor ficar abaixo de 5 USDT, a compra é descartada. Uma venda inviável permanece pendente até alcançar o mínimo.
+4. **Confirmação.** O Z-Score mede a distância do fechamento à média de 20 dias em desvios-padrão. Acima de −0,5 ou sem medida válida, o tamanho calculado cai 20%. Nunca cria sinal sozinho.
+5. **Atribuição.** A variação bruta menos taxas e slippage reconcilia o saldo. Os agrupamentos por ativo, origem e saída são visões alternativas do mesmo resultado. A seleção de ativo compara com BTC nas mesmas datas. O efeito de adiar uma saída em um dia é apenas diagnóstico.
+6. **Validação.** Cada janeiro recalibra a meta com os dados até dezembro anterior. As opções são 20%, 25% e 30%, com 25% antes da primeira calibração. A pontuação é o retorno acumulado menos a magnitude da queda máxima. Monte Carlo usa 5.000 trajetórias de 365 dias por configuração e blocos circulares de 7, 14 ou 28 retornos diários líquidos. Não há validação prospectiva. O histórico já foi examinado durante o desenvolvimento.
+
 ## Estrutura
 
 ```
@@ -517,3 +586,159 @@ python scripts/ai_advisor.py --capital 15 --telegram --loop --interval-minutes 1
 
 A resposta da IA fica salva em `advisory/latest_ai_response.md` (e `advisory/ai_response_YYYY-MM-DD.md`). No bot do Telegram (`telegram_bot.py --serve`), você também pode pedir o arquivo a qualquer momento pelo celular enviando **`/briefing`** (ou **`/ai`** se tiver chave de LLM no `.env`).
 
+
+## Ações tokenizadas no Spot da Binance
+
+O pacote independente `src/bot` pesquisa bStocks cotados em USDT. Não acessa
+o estado nem o executor de `crypto_lab`. Use Python 3.10+ na raiz do projeto.
+
+```bash
+python -m pip install -r requirements.txt
+PYTHONPATH=src python -m bot.research --symbols AAPLB,NVDAB,TSLAB --days 120 --capital 10000
+# Para escolher o arquivo de saída
+PYTHONPATH=src python -m bot.main research --symbols AAPLBUSDT,NVDABUSDT --out reports/analise.md
+```
+
+Também é possível instalar com `python -m pip install -e .` e omitir `PYTHONPATH=src`.
+O arquivo `.env` compartilhado deve conter o par HMAC `BINANCE_API_KEY` e
+`BINANCE_API_SECRET` ou o par existente `BINANCE_LIVE_API_KEY` e
+`BINANCE_LIVE_API_SECRET`. Mantenha `EXECUTION_ENABLED=false` (padrão).
+Use uma chave com permissão apenas de leitura. A única chamada assinada é
+`GET /api/v3/account/commission`. Uma falha nessa consulta permite a análise
+com taxa simulada e bloqueia aprovação da estratégia afetada.
+
+O universo inicial de tokens com referência de sessão americana fica em
+`src/bot/config/__init__.py`. Para incluir outro ativo, confirme o subjacente
+e a sessão e acrescente o código base à lista. O catálogo Spot é consultado
+a cada execução. Tickers desconhecidos aparecem em Data Gaps. Não há
+substituição automática por cripto, contratos perpétuos ou ações tradicionais.
+
+Cada execução grava Markdown e JSON em `reports/` com timestamp UTC por
+padrão. Um caminho explícito reutiliza o nome e sobrescreve a saída anterior.
+O JSON v1.1 inclui `audit` por símbolo, `strategies` com métricas IS, OOS,
+estresses, regimes, parâmetros por janela e impedimentos, e `decision` com
+fórmula e critérios. Valores indefinidos são `null`. Não inclui candles brutos.
+
+O teste usa dias completos UTC, com mínimo de 40 dias para simulação.
+A sessão de Nova York usa horário de verão, sem calendário de feriados ou
+pregões abreviados. Spread e filtros são fotografias atuais. Não há replay do
+livro. Limites de participação usam volume anterior e candles sem negócios
+não recebem execuções. Os critérios conservadores estão em `research/scorer.py`.
+`GO_PAPER` indica elegibilidade para revisão. Os modos `paper` e `live` são
+bloqueados neste módulo de pesquisa. Nenhum relatório habilita ordens.
+
+## Previsões experimentais com Kronos
+
+O módulo `crypto_lab.kronos` usa o [Kronos-small](https://github.com/shiyu-coder/Kronos)
+pré-treinado para estimar fechamentos a partir do cache OHLCV. Roda separado do
+paper trading e da execução de ordens. Para instalar uma vez na raiz com Git e uv:
+
+```bash
+git clone https://github.com/shiyu-coder/Kronos.git .vendor/Kronos
+git -C .vendor/Kronos checkout --detach 67b630e67f6a18c9e9be918d9b4337c960db1e9a
+uv venv --python 3.11 .venv-kronos
+uv pip install --python .venv-kronos/bin/python -r .vendor/Kronos/requirements.txt requests
+```
+
+Os pesos do modelo e do tokenizer são baixados do Hugging Face na primeira execução.
+Por padrão são usadas 400 velas diárias fechadas de BTC/USDT, CPU, semente 42
+e a média de 10 trajetórias para cada um dos próximos 7 fechamentos.
+
+```bash
+.venv-kronos/bin/python scripts/run_kronos.py
+.venv-kronos/bin/python scripts/run_kronos.py --windows 4
+.venv-kronos/bin/python scripts/run_kronos.py --symbol ETH/USDT
+.venv-kronos/bin/python scripts/run_kronos.py --timeframe 4h --horizon 6
+```
+
+A previsão começa após a última vela fechada do CSV local. Confira a data do
+cache antes de interpretar o resultado. Cada `timestamp` indica a **abertura UTC**
+da vela cujo fechamento é previsto. `cutoff_utc` marca o fim do histórico usado.
+O CLI atualiza o CSV com as últimas velas fechadas da Binance antes de prever. Use `--cache-only` para usar somente os dados locais. O Kronos estima o volume financeiro a partir do volume e da média de OHLC.
+
+Com `--windows 4`, as últimas 28 velas são avaliadas em quatro blocos consecutivos
+de 7. A cada bloco, o histórico avança até o início dele. O MAE é a média dos
+erros absolutos de todos os fechamentos em USDT. A referência mantém o último
+fechamento conhecido constante durante cada bloco. Um MAE menor é melhor.
+
+Os CSVs em `results/kronos/` são substituídos por ativo, intervalo e modo.
+Use `--output caminho.csv` para guardar outras execuções. Veja também
+`--symbol`, `--lookback`, `--samples`, `--seed` e `--device` em `--help`.
+
+## Recomendações BTC/USDT em 15 min
+
+O robô avalia pullbacks long-only em BTC/USDT spot usando somente velas fechadas da
+API pública da Binance. A estratégia usa EMA 50 no diário, EMA 20/50 em 1h, retomada
+da EMA 20 e da máxima anterior em 15 min, RSI 14 e stop de 1,5 ATR 14. O cálculo de
+RSI e ATR usa a suavização de Wilder. O toque é avaliado contra a EMA da própria
+vela em cada uma das três velas anteriores.
+
+```bash
+# 70% inicial e 30% final, sem otimização, mais o resultado do período inteiro
+.venv/bin/python scripts/btc_pullback_15m.py backtest --start 2025-01-01 --end 2026-12-26 --capital 15
+
+# Simulação contínua no terminal. O capital permanece no arquivo de estado entre reinícios.
+.venv/bin/python scripts/btc_pullback_15m.py live --capital 15
+
+# Alertas via Telegram, com TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID definidos no .env
+.venv/bin/python scripts/btc_pullback_15m.py live --capital 15 --telegram
+```
+
+O modo `live` emite alertas de simulação. Não usa chave da Binance nem envia ordens.
+Use `--once` para um único ciclo e `--state caminho.json` para iniciar uma simulação
+independente. O loop deve ficar em execução em uma máquina disponível 24 h. Após uma
+interrupção, ele recupera o estado e verifica saídas em velas perdidas. Apenas a
+vela mais recente pode gerar nova recomendação de compra.
+
+O preço da compra no alerta é indicativo. O alerta pede para ignorar o sinal se
+o preço superar em mais de 0,15% o fechamento da vela de sinal. A entrada simulada usa a abertura
+seguinte, conhecida pelo robô quando essa vela fecha. As saídas são confirmadas
+por velas de 15 min fechadas e podem chegar depois do toque no stop ou alvo. O
+modelo aplica o stop quando ambos os níveis são tocados na mesma vela e usa a
+abertura quando há gap adverso além do stop. A saída por tempo usa o fechamento
+da 32ª vela, contando a vela de entrada.
+
+Limites diários usam UTC. A quarta entrada bloqueia novas compras no dia, assim
+como perdas realizadas líquidas acumuladas de 3R ou mais. O tamanho da posição
+usa 0,5% do patrimônio disponível como risco planejado, com 0,24% de custo
+estimado de ida e volta. A simulação aplica 0,10% de taxa e 0,02% de slippage por
+lado. O mínimo padrão de 5 USDT usa o filtro `NOTIONAL` retornado pela Binance
+para BTC/USDT. A compra é descartada se o valor da entrada ou o valor bruto no
+stop estimado, com slippage de venda, ficar abaixo do mínimo. O backtest registra
+essas rejeições. O teste no preço do stop não garante o mínimo diante de gaps e
+usa a cotação simulada como aproximação do preço de referência da Binance.
+
+O backtest grava resumo, operações e curvas em `results/btc_pullback_15m/`. A
+separação cronológica usa a estratégia fixa e começa cada fatia em caixa. As
+curvas incluem o valor líquido de liquidação de uma eventual posição aberta na
+última vela, enquanto a contagem e o fator de lucro incluem apenas operações
+encerradas. O drawdown usa o patrimônio por fechamento de 15 min. Use
+`--refresh` para baixar as três séries novamente ou `--offline` para exigir a
+cobertura em cache. A aprovação histórica exige pelo menos 100 operações
+fechadas, fator de lucro ≥ 1,2, retorno positivo nos 30% finais e drawdown
+máximo de 10% no período inteiro. As quatro semanas seguintes são de simulação.
+
+
+Para isolar custos mantendo cada compra e saída da simulação original, rode
+`diagnose --trades-dir <pasta>`. Ele mantém horários, quantidade, motivo e nível
+de saída e usa o mesmo R planejado. O CSV apresenta resultados por período,
+motivo de saída e faixa do stop. Use `--min-notional 0` no backtest apenas para
+reproduzir o histórico anterior ao filtro de ordem mínima.
+
+A opção de backtest `--setup 1h` usa vela de execução de 1h, contexto de 4h e o
+mesmo filtro diário. A faixa de 1,5 ATR é de 0,75% a 2,50% e o prazo é de 24 h.
+O teste de 2023–2024 usa as velas disponíveis da Binance e aceita somente a hora
+ausente às 13:00 UTC de 24/03/2023, durante a suspensão documentada do spot.
+Velas com volume zero não permitem entradas ou saídas simuladas.
+
+Para avaliar previsões de um dia à frente nos últimos 28 candles diários fechados,
+execute o comando abaixo. Cada previsão usa somente as 400 velas anteriores ao
+início do dia previsto. O último candle corresponde a ontem em UTC.
+
+```bash
+.venv-kronos/bin/python scripts/run_kronos.py --symbol BTC/USDT --horizon 1 --windows 28 --output results/kronos/BTCUSDT_1d_backtest_28.csv
+```
+
+O resultado apresenta MAE e RMSE em USDT, MAPE em porcentagem, erro médio
+assinado (bias), acerto de direção e MAE da referência que repete o último
+fechamento. O CSV contém cada previsão e o respectivo fechamento observado.

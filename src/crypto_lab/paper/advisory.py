@@ -1093,8 +1093,6 @@ def generate_advisory_briefing(
         views.append(preview_standalone_trader(single_trader, all_data, prices, candle, asset_diag, lb_lookup))
     else:
         dbs = discover_paper_dbs(state_dir, mode=mode_filter)
-        if not dbs and mode_filter != "all":
-            dbs = discover_paper_dbs(state_dir, mode="all")
         for p in dbs:
             try:
                 views.append(preview_from_db(p, all_data, prices, candle, asset_diag, lb_lookup))
@@ -1117,6 +1115,12 @@ def generate_advisory_briefing(
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    radar = None
+    if mode_filter == "local" and single_trader is None:
+        from crypto_lab.paper.radar import publish_radar, radar_markdown
+        radar = publish_radar(out_dir, all_data, candle, views, state_dir, prices, eff_cap)
+        marker = "## 8. Pedido de Análise para a IA"
+        md_text = md_text.replace(marker, radar_markdown(radar) + marker, 1)
     dated_path = out_dir / f"briefing_{candle:%Y-%m-%d}.md"
     latest_path = explicit_out_path if explicit_out_path is not None else (out_dir / "latest_briefing.md")
     latest_path = Path(latest_path)
@@ -1127,6 +1131,7 @@ def generate_advisory_briefing(
         latest_path.write_text(md_text, encoding="utf-8")
 
     return {
+        "radar": radar,
         "markdown": md_text,
         "latest_path": latest_path,
         "dated_path": dated_path,

@@ -1,0 +1,774 @@
+{
+  "schema_version": "1.1",
+  "timestamp": "2026-12-28T14:47:59.302500+00:00",
+  "days": 120,
+  "capital_usdt": 10000.0,
+  "audit": {
+    "AAPLBUSDT": {
+      "gaps": [],
+      "status": "TRADING",
+      "step": 0.001,
+      "min_qty": 0.001,
+      "max_qty": 803.72431799,
+      "min_notional": 5.0,
+      "spread_bps": 2.9132436054309485,
+      "standard_taker_bps": 10.0,
+      "1d": {
+        "bars": 120,
+        "expected": 120,
+        "zero_volume": 0
+      },
+      "15m": {
+        "bars": 11520,
+        "expected": 11520,
+        "zero_volume": 25
+      }
+    },
+    "NVDABUSDT": {
+      "gaps": [],
+      "status": "TRADING",
+      "step": 0.001,
+      "min_qty": 0.001,
+      "max_qty": 3992.23712552,
+      "min_notional": 5.0,
+      "spread_bps": 0.7224650507525128,
+      "standard_taker_bps": 10.0,
+      "1d": {
+        "bars": 120,
+        "expected": 120,
+        "zero_volume": 0
+      },
+      "15m": {
+        "bars": 11520,
+        "expected": 11520,
+        "zero_volume": 0
+      }
+    },
+    "TSLABUSDT": {
+      "gaps": [],
+      "status": "TRADING",
+      "step": 0.001,
+      "min_qty": 0.001,
+      "max_qty": 698.80267782,
+      "min_notional": 5.0,
+      "spread_bps": 1.306933281056299,
+      "standard_taker_bps": 10.0,
+      "1d": {
+        "bars": 120,
+        "expected": 120,
+        "zero_volume": 0
+      },
+      "15m": {
+        "bars": 11520,
+        "expected": 11520,
+        "zero_volume": 17
+      }
+    }
+  },
+  "strategies": [
+    {
+      "name": "Rompimento de máxima",
+      "timeframe": "1d",
+      "hypothesis": "Rompimentos podem acompanhar a reação a resultados corporativos. Pouca profundidade fora do pregão pode criar falsos rompimentos. Saída abaixo da mínima dos últimos exit dias.",
+      "params": "Último ajuste IS — lookback=10, exit=5. Regra de entrada acima da máxima anterior; saída abaixo da mínima móvel. Tamanho — capital em parcelas iguais por símbolo, sem alavancagem. Entradas e saídas na abertura seguinte. Tentativa de zerar na última abertura da janela. Estresse de gap de +50 bps adversos em aberturas diárias UTC ou nas aberturas de 09:30 e 16:00 de Nova York.",
+      "symbols": [
+        "AAPLBUSDT",
+        "NVDABUSDT",
+        "TSLABUSDT"
+      ],
+      "is_metrics": {
+        "return_pct": -6.12646099826919,
+        "drawdown_pct": 7.703648271506203,
+        "sharpe": -3.5042729864381488,
+        "sortino": -3.8909240104365326,
+        "win_pct": 25.0,
+        "profit_factor": 0.2006168676575953,
+        "hours": 219.0,
+        "trades": 8,
+        "cost_pct": 1.0751739982691804
+      },
+      "oos": {
+        "return_pct": -4.1622129706093025,
+        "drawdown_pct": 5.157148957678026,
+        "sharpe": -3.168446205050824,
+        "sortino": -3.6916559504197877,
+        "win_pct": 16.666666666666664,
+        "profit_factor": 0.22775654708964477,
+        "hours": 148.0,
+        "trades": 6,
+        "cost_pct": 0.9361688427770055
+      },
+      "double": {
+        "return_pct": -5.060371827531707,
+        "drawdown_pct": 5.941579068590874,
+        "sharpe": -3.8134791838443687,
+        "sortino": -4.37941590175459,
+        "win_pct": 16.666666666666664,
+        "profit_factor": 0.17805715593039745,
+        "hours": 148.0,
+        "trades": 6,
+        "cost_pct": 1.8677099193157836
+      },
+      "gap": {
+        "return_pct": -6.2887586601853895,
+        "drawdown_pct": 7.009356348770723,
+        "sharpe": -4.623909990450826,
+        "sortino": -5.188814253051202,
+        "win_pct": 16.666666666666664,
+        "profit_factor": 0.12490015285563899,
+        "hours": 148.0,
+        "trades": 6,
+        "cost_pct": 3.1509661052841227
+      },
+      "regimes": {
+        "baixa": 0.3963753316318597,
+        "lateral": -4.540590521503541
+      },
+      "sessions": {},
+      "folds": [
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-10-28T00:00:00+00:00",
+          "oos_start": "2026-10-29T00:00:00+00:00",
+          "oos_end": "2026-11-17T00:00:00+00:00",
+          "params": {
+            "lookback": 10,
+            "exit": 5
+          },
+          "is_metrics": {
+            "return_pct": -1.5740560292399675,
+            "drawdown_pct": 2.848626432954293,
+            "sharpe": -1.7252526730286524,
+            "sortino": -2.037722506606371,
+            "win_pct": 33.33333333333333,
+            "profit_factor": 0.2096696465901647,
+            "hours": 336.0,
+            "trades": 3,
+            "cost_pct": 0.4131521292399425
+          },
+          "oos": {
+            "return_pct": -4.35381961382435,
+            "drawdown_pct": 4.35381961382435,
+            "sharpe": -10.82095458646935,
+            "sortino": -9.691851034215306,
+            "win_pct": 0.0,
+            "profit_factor": 0.0,
+            "hours": 128.0,
+            "trades": 3,
+            "cost_pct": 0.4081524138243859
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-11-17T00:00:00+00:00",
+          "oos_start": "2026-11-18T00:00:00+00:00",
+          "oos_end": "2026-12-07T00:00:00+00:00",
+          "params": {
+            "lookback": 10,
+            "exit": 5
+          },
+          "is_metrics": {
+            "return_pct": -6.32247462500014,
+            "drawdown_pct": 7.311641824750092,
+            "sharpe": -4.706678094481856,
+            "sortino": -5.0127938812657,
+            "win_pct": 16.666666666666664,
+            "profit_factor": 0.06195597757750848,
+            "hours": 236.0,
+            "trades": 6,
+            "cost_pct": 0.812534125000124
+          },
+          "oos": {
+            "return_pct": 0.461000228241204,
+            "drawdown_pct": 1.359594942610809,
+            "sharpe": 1.1858306917064614,
+            "sortino": 1.5319176690098968,
+            "win_pct": 50.0,
+            "profit_factor": 1.625132656143789,
+            "hours": 156.0,
+            "trades": 2,
+            "cost_pct": 0.28160407175880636
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-12-07T00:00:00+00:00",
+          "oos_start": "2026-12-08T00:00:00+00:00",
+          "oos_end": "2026-12-27T00:00:00+00:00",
+          "params": {
+            "lookback": 10,
+            "exit": 5
+          },
+          "is_metrics": {
+            "return_pct": -6.12646099826919,
+            "drawdown_pct": 7.703648271506203,
+            "sharpe": -3.5042729864381488,
+            "sortino": -3.8909240104365326,
+            "win_pct": 25.0,
+            "profit_factor": 0.2006168676575953,
+            "hours": 219.0,
+            "trades": 8,
+            "cost_pct": 1.0751739982691804
+          },
+          "oos": {
+            "return_pct": -0.25947545719382514,
+            "drawdown_pct": 1.4690007391769955,
+            "sharpe": -0.49080248933557713,
+            "sortino": -0.6736082132946877,
+            "win_pct": 0.0,
+            "profit_factor": 0.0,
+            "hours": 192.0,
+            "trades": 1,
+            "cost_pct": 0.24641235719381327
+          }
+        }
+      ],
+      "gaps": [
+        "Custos por lado: 10 bps taker + slippage de 5 bps na sessão regular ou 10 bps fora dela + metade do spread; liquidez limitada a 1% do volume do candle anterior.",
+        "Janela 3: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte."
+      ],
+      "blocks": [
+        "saída incompleta em pelo menos uma janela",
+        "menos de 20 trades",
+        "retorno não positivo na base ou no estresse",
+        "Sharpe abaixo de 0,75",
+        "PF ausente ou abaixo de 1,2"
+      ],
+      "score": -21.945012998574366
+    },
+    {
+      "name": "Pullback diário",
+      "timeframe": "1d",
+      "hypothesis": "O fechamento diário reduz ruído do livro, mas uma queda após balanço pode persistir. Comprar queda superior a dip acima da média de trend dias. Sair ao recuperar a média de 5 dias, cair 6% desde o sinal ou atingir 10 dias.",
+      "params": "Último ajuste IS — trend=50, dip=0.02. Regra de entrada em recuo acima da média de tendência; saída na média de 5 dias, queda de 6% desde o sinal ou 10 dias. Tamanho — capital em parcelas iguais por símbolo, sem alavancagem. Entradas e saídas na abertura seguinte. Tentativa de zerar na última abertura da janela. Estresse de gap de +50 bps adversos em aberturas diárias UTC ou nas aberturas de 09:30 e 16:00 de Nova York.",
+      "symbols": [
+        "AAPLBUSDT",
+        "NVDABUSDT",
+        "TSLABUSDT"
+      ],
+      "is_metrics": {
+        "return_pct": -3.933897737937675,
+        "drawdown_pct": 5.374159860915084,
+        "sharpe": -1.8436972345950813,
+        "sortino": -1.895919078789587,
+        "win_pct": 75.0,
+        "profit_factor": 0.2115443766215855,
+        "hours": 48.0,
+        "trades": 4,
+        "cost_pct": 0.522988037937708
+      },
+      "oos": {
+        "return_pct": -5.519429265673292,
+        "drawdown_pct": 6.235930608943296,
+        "sharpe": -3.2057840901563868,
+        "sortino": -3.323502722631693,
+        "win_pct": 42.857142857142854,
+        "profit_factor": 0.1793411920362953,
+        "hours": 65.14285714285714,
+        "trades": 7,
+        "cost_pct": 1.0380668519872374
+      },
+      "double": {
+        "return_pct": -6.511246012840699,
+        "drawdown_pct": 7.07329718550922,
+        "sharpe": -3.759734040396473,
+        "sortino": -3.8564466430386504,
+        "win_pct": 42.857142857142854,
+        "profit_factor": 0.1014554699832563,
+        "hours": 65.14285714285714,
+        "trades": 7,
+        "cost_pct": 2.0683592224059115
+      },
+      "gap": {
+        "return_pct": -7.856353778615777,
+        "drawdown_pct": 8.206161573627568,
+        "sharpe": -4.476530635980598,
+        "sortino": -4.529143805441288,
+        "win_pct": 14.285714285714285,
+        "profit_factor": 0.03085884621934,
+        "hours": 65.14285714285714,
+        "trades": 7,
+        "cost_pct": 3.4738174446011154
+      },
+      "regimes": {
+        "baixa": 0.13982322999925856,
+        "lateral": -5.651350594732419
+      },
+      "sessions": {},
+      "folds": [
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-10-28T00:00:00+00:00",
+          "oos_start": "2026-10-29T00:00:00+00:00",
+          "oos_end": "2026-11-17T00:00:00+00:00",
+          "params": {
+            "trend": 30,
+            "dip": 0.01
+          },
+          "is_metrics": {
+            "return_pct": -1.9863153998071592,
+            "drawdown_pct": 2.215294228024034,
+            "sharpe": -3.260925803239779,
+            "sortino": -3.5246013617655,
+            "win_pct": 50.0,
+            "profit_factor": 0.2858598764775784,
+            "hours": 60.0,
+            "trades": 6,
+            "cost_pct": 0.8275257998071514
+          },
+          "oos": {
+            "return_pct": -5.149608256467131,
+            "drawdown_pct": 5.739050195089101,
+            "sharpe": -5.384202256361009,
+            "sortino": -5.458703322876598,
+            "win_pct": 40.0,
+            "profit_factor": 0.090466894267956,
+            "hours": 52.8,
+            "trades": 5,
+            "cost_pct": 0.6704376564670912
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-11-17T00:00:00+00:00",
+          "oos_start": "2026-11-18T00:00:00+00:00",
+          "oos_end": "2026-12-07T00:00:00+00:00",
+          "params": {
+            "trend": 30,
+            "dip": 0.01
+          },
+          "is_metrics": {
+            "return_pct": -7.033235156585316,
+            "drawdown_pct": 7.610987005022729,
+            "sharpe": -3.487216844421937,
+            "sortino": -3.572351978637951,
+            "win_pct": 45.45454545454545,
+            "profit_factor": 0.15571183408993594,
+            "hours": 56.72727272727273,
+            "trades": 11,
+            "cost_pct": 1.4846482565853014
+          },
+          "oos": {
+            "return_pct": -0.38989929552015745,
+            "drawdown_pct": 1.3476545698791753,
+            "sharpe": -1.4981263033016838,
+            "sortino": -2.09214439463317,
+            "win_pct": 50.0,
+            "profit_factor": 1.745276692162205,
+            "hours": 96.0,
+            "trades": 2,
+            "cost_pct": 0.367629195520146
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-12-07T00:00:00+00:00",
+          "oos_start": "2026-12-08T00:00:00+00:00",
+          "oos_end": "2026-12-27T00:00:00+00:00",
+          "params": {
+            "trend": 50,
+            "dip": 0.02
+          },
+          "is_metrics": {
+            "return_pct": -3.933897737937675,
+            "drawdown_pct": 5.374159860915084,
+            "sharpe": -1.8436972345950813,
+            "sortino": -1.895919078789587,
+            "win_pct": 75.0,
+            "profit_factor": 0.2115443766215855,
+            "hours": 48.0,
+            "trades": 4,
+            "cost_pct": 0.522988037937708
+          },
+          "oos": {
+            "return_pct": 0.0,
+            "drawdown_pct": 0.0,
+            "sharpe": null,
+            "sortino": null,
+            "win_pct": null,
+            "profit_factor": null,
+            "hours": null,
+            "trades": 0,
+            "cost_pct": 0.0
+          }
+        }
+      ],
+      "gaps": [
+        "Custos por lado: 10 bps taker + slippage de 5 bps na sessão regular ou 10 bps fora dela + metade do spread; liquidez limitada a 1% do volume do candle anterior.",
+        "Janela 2: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte."
+      ],
+      "blocks": [
+        "saída incompleta em pelo menos uma janela",
+        "menos de 20 trades",
+        "retorno não positivo na base ou no estresse",
+        "Sharpe abaixo de 0,75",
+        "PF ausente ou abaixo de 1,2"
+      ],
+      "score": -26.023281833545138
+    },
+    {
+      "name": "Rotação de momentum relativo",
+      "timeframe": "1d",
+      "hypothesis": "A liderança relativa pode persistir entre balanços. A banda evita trocas caras, mas atrasa a reação a reversões. Manter líder positivo acima da média de 20 dias, trocar se a vantagem superar band e sair se perder elegibilidade.",
+      "params": "Último ajuste IS — lookback=40, band=0.05. Regra de maior momentum positivo acima da média de 20 dias; troca apenas com vantagem maior que a banda, saída se momentum deixar de ser positivo. Tamanho — até 100% no líder, sem alavancagem. Entradas e saídas na abertura seguinte. Tentativa de zerar na última abertura da janela. Estresse de gap de +50 bps adversos em aberturas diárias UTC ou nas aberturas de 09:30 e 16:00 de Nova York.",
+      "symbols": [
+        "AAPLBUSDT",
+        "NVDABUSDT",
+        "TSLABUSDT"
+      ],
+      "is_metrics": {
+        "return_pct": -8.544527992089767,
+        "drawdown_pct": 14.586111557309334,
+        "sharpe": -1.4322186237596144,
+        "sortino": -1.9420493868741073,
+        "win_pct": 0.0,
+        "profit_factor": 0.0,
+        "hours": 164.0,
+        "trades": 6,
+        "cost_pct": 2.42986559208979
+      },
+      "oos": {
+        "return_pct": -6.2112905816257165,
+        "drawdown_pct": 10.562327866227683,
+        "sharpe": -1.5261798565681965,
+        "sortino": -2.030263720900534,
+        "win_pct": 0.0,
+        "profit_factor": 0.0,
+        "hours": 76.0,
+        "trades": 6,
+        "cost_pct": 2.6758458045902764
+      },
+      "double": {
+        "return_pct": -8.700344703703733,
+        "drawdown_pct": 11.983701419227977,
+        "sharpe": -2.1643085033650373,
+        "sortino": -2.8179883269527126,
+        "win_pct": 0.0,
+        "profit_factor": 0.0,
+        "hours": 76.0,
+        "trades": 6,
+        "cost_pct": 5.332877422693485
+      },
+      "gap": {
+        "return_pct": -12.02998943557353,
+        "drawdown_pct": 13.911468569951346,
+        "sharpe": -2.9811111259811747,
+        "sortino": -3.757701679505263,
+        "win_pct": 0.0,
+        "profit_factor": 0.0,
+        "hours": 76.0,
+        "trades": 6,
+        "cost_pct": 8.964277458409574
+      },
+      "regimes": {
+        "baixa": -1.9422207740610098,
+        "lateral": -4.353626852723447
+      },
+      "sessions": {},
+      "folds": [
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-10-28T00:00:00+00:00",
+          "oos_start": "2026-10-29T00:00:00+00:00",
+          "oos_end": "2026-11-17T00:00:00+00:00",
+          "params": {
+            "lookback": 40,
+            "band": 0.05
+          },
+          "is_metrics": {
+            "return_pct": -2.8220536772382343,
+            "drawdown_pct": 7.40375867617068,
+            "sharpe": -1.1521406573246902,
+            "sortino": -1.6084289803185787,
+            "win_pct": 33.33333333333333,
+            "profit_factor": 0.5262924841776376,
+            "hours": 144.0,
+            "trades": 3,
+            "cost_pct": 1.1646341772383095
+          },
+          "oos": {
+            "return_pct": -7.571492120592249,
+            "drawdown_pct": 8.717396031933633,
+            "sharpe": -5.988712676933008,
+            "sortino": -6.512543458612072,
+            "win_pct": 0.0,
+            "profit_factor": 0.0,
+            "hours": 108.0,
+            "trades": 2,
+            "cost_pct": 1.0893584205922533
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-11-17T00:00:00+00:00",
+          "oos_start": "2026-11-18T00:00:00+00:00",
+          "oos_end": "2026-12-07T00:00:00+00:00",
+          "params": {
+            "lookback": 40,
+            "band": 0.05
+          },
+          "is_metrics": {
+            "return_pct": -11.181179849673196,
+            "drawdown_pct": 12.142667269500107,
+            "sharpe": -3.0386964046232072,
+            "sortino": -3.6894907894418347,
+            "win_pct": 0.0,
+            "profit_factor": 0.0,
+            "hours": 168.0,
+            "trades": 4,
+            "cost_pct": 1.815646749673196
+          },
+          "oos": {
+            "return_pct": 2.538434920848087,
+            "drawdown_pct": 4.789615446366168,
+            "sharpe": 1.5214942075587337,
+            "sortino": 2.3434318187442895,
+            "win_pct": 0.0,
+            "profit_factor": 0.0,
+            "hours": 60.0,
+            "trades": 2,
+            "cost_pct": 0.8111597791519688
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-12-07T00:00:00+00:00",
+          "oos_start": "2026-12-08T00:00:00+00:00",
+          "oos_end": "2026-12-27T00:00:00+00:00",
+          "params": {
+            "lookback": 40,
+            "band": 0.05
+          },
+          "is_metrics": {
+            "return_pct": -8.544527992089767,
+            "drawdown_pct": 14.586111557309334,
+            "sharpe": -1.4322186237596144,
+            "sortino": -1.9420493868741073,
+            "win_pct": 0.0,
+            "profit_factor": 0.0,
+            "hours": 164.0,
+            "trades": 6,
+            "cost_pct": 2.42986559208979
+          },
+          "oos": {
+            "return_pct": -1.0403995048461012,
+            "drawdown_pct": 1.2973929020305253,
+            "sharpe": -5.509194384955216,
+            "sortino": -5.695033676716072,
+            "win_pct": 0.0,
+            "profit_factor": 0.0,
+            "hours": 60.0,
+            "trades": 2,
+            "cost_pct": 0.7753276048460545
+          }
+        }
+      ],
+      "gaps": [
+        "Custos por lado: 10 bps taker + slippage de 5 bps na sessão regular ou 10 bps fora dela + metade do spread; liquidez limitada a 1% do volume do candle anterior.",
+        "Janela 1: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte.",
+        "Janela 2: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte.",
+        "Janela 3: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte."
+      ],
+      "blocks": [
+        "saída incompleta em pelo menos uma janela",
+        "menos de 20 trades",
+        "retorno não positivo na base ou no estresse",
+        "Sharpe abaixo de 0,75",
+        "drawdown acima de 10%",
+        "PF ausente ou abaixo de 1,2"
+      ],
+      "score": -31.855967596563325
+    },
+    {
+      "name": "VWAP da sessão regular",
+      "timeframe": "15m",
+      "hypothesis": "Com o mercado americano aberto, desvios abaixo da VWAP podem reverter com a liquidez do subjacente. Notícias podem prolongar a queda. Sair ao recuperar a VWAP ou às 16h de NY.",
+      "params": "Último ajuste IS — band_bps=10, max_spread_bps=20. Regra de entrada abaixo do VWAP com banda e trava de spread; saída no VWAP ou às 16:00 NY. Tamanho — capital em parcelas iguais por símbolo, sem alavancagem. Entradas e saídas na abertura seguinte. Tentativa de zerar na última abertura da janela. Estresse de gap de +50 bps adversos em aberturas diárias UTC ou nas aberturas de 09:30 e 16:00 de Nova York.",
+      "symbols": [
+        "AAPLBUSDT",
+        "NVDABUSDT",
+        "TSLABUSDT"
+      ],
+      "is_metrics": {
+        "return_pct": -0.7203345752104906,
+        "drawdown_pct": 1.4593767615948994,
+        "sharpe": -0.8770061794297291,
+        "sortino": -1.3299558089713561,
+        "win_pct": 45.3125,
+        "profit_factor": 0.7147477018428532,
+        "hours": 2.75,
+        "trades": 64,
+        "cost_pct": 2.810007675210671
+      },
+      "oos": {
+        "return_pct": -15.050780152893516,
+        "drawdown_pct": 15.578794582595169,
+        "sharpe": -7.224931257536387,
+        "sortino": -9.615930945403864,
+        "win_pct": 47.13375796178344,
+        "profit_factor": 0.34226999271026504,
+        "hours": 2.238853503184713,
+        "trades": 157,
+        "cost_pct": 9.830081642578255
+      },
+      "double": {
+        "return_pct": -23.333498440645783,
+        "drawdown_pct": 23.336297238492588,
+        "sharpe": -11.481751196264442,
+        "sortino": -14.638826502321255,
+        "win_pct": 23.56687898089172,
+        "profit_factor": 0.1525181083041555,
+        "hours": 2.2372611464968153,
+        "trades": 157,
+        "cost_pct": 19.38259120381973
+      },
+      "gap": {
+        "return_pct": -18.82748105968225,
+        "drawdown_pct": 18.93331174019788,
+        "sharpe": -9.278684882964452,
+        "sortino": -12.004677839975788,
+        "win_pct": 43.53741496598639,
+        "profit_factor": 0.2706930309801123,
+        "hours": 2.2227891156462585,
+        "trades": 147,
+        "cost_pct": 13.720771491312622
+      },
+      "regimes": {
+        "baixa": -8.38318198469109,
+        "lateral": -7.277701095325096
+      },
+      "sessions": {
+        "abertura": -0.7089703140820802,
+        "fechamento": -0.511364148795701,
+        "regular": -13.300589971680111,
+        "fora": -2.018687532754715
+      },
+      "folds": [
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-10-28T23:45:00+00:00",
+          "oos_start": "2026-10-29T00:00:00+00:00",
+          "oos_end": "2026-11-17T23:45:00+00:00",
+          "params": {
+            "band_bps": 10,
+            "max_spread_bps": 20
+          },
+          "is_metrics": {
+            "return_pct": -0.7039352752108097,
+            "drawdown_pct": 1.4593767615948994,
+            "sharpe": -1.105904476130207,
+            "sortino": -1.677123335478359,
+            "win_pct": 45.3125,
+            "profit_factor": 0.7147477018428532,
+            "hours": 2.75,
+            "trades": 64,
+            "cost_pct": 2.810007675210671
+          },
+          "oos": {
+            "return_pct": -6.484472776525196,
+            "drawdown_pct": 8.06001551370491,
+            "sharpe": -9.008492050274292,
+            "sortino": -11.361454332820264,
+            "win_pct": 44.44444444444444,
+            "profit_factor": 0.24760154951625077,
+            "hours": 2.2037037037037037,
+            "trades": 54,
+            "cost_pct": 3.397114776524844
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-11-17T23:45:00+00:00",
+          "oos_start": "2026-11-18T00:00:00+00:00",
+          "oos_end": "2026-12-07T23:45:00+00:00",
+          "params": {
+            "band_bps": 10,
+            "max_spread_bps": 20
+          },
+          "is_metrics": {
+            "return_pct": -0.7138689752108962,
+            "drawdown_pct": 1.4593767615948994,
+            "sharpe": -0.971545094190211,
+            "sortino": -1.473334646087582,
+            "win_pct": 45.3125,
+            "profit_factor": 0.7147477018428532,
+            "hours": 2.75,
+            "trades": 64,
+            "cost_pct": 2.810007675210671
+          },
+          "oos": {
+            "return_pct": -4.516830985126874,
+            "drawdown_pct": 7.100454267149825,
+            "sharpe": -5.150406903205939,
+            "sortino": -7.363538083046663,
+            "win_pct": 51.85185185185185,
+            "profit_factor": 0.5157415216964386,
+            "hours": 2.1574074074074074,
+            "trades": 54,
+            "cost_pct": 3.578092785126629
+          }
+        },
+        {
+          "is_start": "2026-08-30T00:00:00+00:00",
+          "is_end": "2026-12-07T23:45:00+00:00",
+          "oos_start": "2026-12-08T00:00:00+00:00",
+          "oos_end": "2026-12-27T23:45:00+00:00",
+          "params": {
+            "band_bps": 10,
+            "max_spread_bps": 20
+          },
+          "is_metrics": {
+            "return_pct": -0.7203345752104906,
+            "drawdown_pct": 1.4593767615948994,
+            "sharpe": -0.8770061794297291,
+            "sortino": -1.3299558089713561,
+            "win_pct": 45.3125,
+            "profit_factor": 0.7147477018428532,
+            "hours": 2.75,
+            "trades": 64,
+            "cost_pct": 2.810007675210671
+          },
+          "oos": {
+            "return_pct": -4.863133380926676,
+            "drawdown_pct": 5.281679182910503,
+            "sharpe": -8.476292058481175,
+            "sortino": -10.651264891955828,
+            "win_pct": 44.89795918367347,
+            "profit_factor": 0.19881146351368917,
+            "hours": 2.36734693877551,
+            "trades": 49,
+            "cost_pct": 2.8548740809267814
+          }
+        }
+      ],
+      "gaps": [
+        "Custos por lado: 10 bps taker + slippage de 5 bps na sessão regular ou 10 bps fora dela + metade do spread; liquidez limitada a 1% do volume do candle anterior.",
+        "Sessão NY 09:30–16:00 em dias úteis; feriados e fechamentos antecipados não modelados.",
+        "Janela 1: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte.",
+        "Janela 2: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte.",
+        "Janela 3: posição residual marcada a mercado por limite de lote/liquidez; valor considerado líquido na janela seguinte."
+      ],
+      "blocks": [
+        "saída incompleta em pelo menos uma janela",
+        "retorno não positivo na base ou no estresse",
+        "Sharpe abaixo de 0,75",
+        "drawdown acima de 10%",
+        "PF ausente ou abaixo de 1,2"
+      ],
+      "score": -68.41293569120724
+    }
+  ],
+  "decision": {
+    "verdict": "NO_GO",
+    "candidate": "Rompimento de máxima",
+    "reasons": [
+      "saída incompleta em pelo menos uma janela",
+      "menos de 20 trades",
+      "retorno não positivo na base ou no estresse",
+      "Sharpe abaixo de 0,75",
+      "PF ausente ou abaixo de 1,2"
+    ],
+    "formula": "Retorno OOS − DD OOS + 2 × Sharpe OOS + mínimo(0, retorno 2×, retorno com gap), em pontos percentuais.",
+    "gates": "≥3 famílias com operações, ≥3 janelas, ≥20 trades OOS, retorno e estresses >0, Sharpe ≥0,75, DD ≤10%, PF ≥1,2, sem saldo residual, dados completos e taxa padrão ≤10 bps."
+  }
+}

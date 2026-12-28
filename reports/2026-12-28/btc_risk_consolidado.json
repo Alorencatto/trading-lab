@@ -1,0 +1,127 @@
+{
+  "generated": "2026-12-28T15:06:04.447292+00:00",
+  "regime": {
+    "score": 21.2,
+    "zone": "RISK_OFF",
+    "guidance": "Defensive market conditions observed; review existing risk controls",
+    "effective_weights": {
+      "btc_trend": 0.2941,
+      "alt_breadth": 0.2353,
+      "funding": 0.1765,
+      "drawdown_vol": 0.1765,
+      "momentum_thrust": 0.1176
+    },
+    "components_available": 5,
+    "components_total": 6,
+    "available_weight": 0.85
+  },
+  "candle": "2026-12-27",
+  "local_generated": "2026-12-28T15:01:02.894231+00:00",
+  "regime_as_of": "2026-12-28T15:05:48.460510+00:00",
+  "summary": [
+    "RISK_OFF · 21.2/100 · Condições amplas defensivas.",
+    "5/6 componentes, 85% do peso original. Ausências: Dominância BTC · 30 dias. A cobertura menor reduz a confiança na leitura ampla. A rotação entre BTC e altcoins fica sem confirmação pela dominância. A skill redistribuiu proporcionalmente os pesos entre os componentes disponíveis.",
+    "O escore é uma descrição heurística do mercado amplo. As medidas locais mantêm suas unidades originais. A síntese é consultiva."
+  ],
+  "facts": [
+    [
+      "Regime amplo · fontes",
+      "Snapshot 2026-12-28T15:05:48.460510+00:00 UTC. CoinGecko em USD, histórico solicitado de 365 dias, frequência diária. Binance Futures premiumIndex, observação pontual disponível por contrato. 20 séries na amostra."
+    ],
+    [
+      "Radar local · fonte",
+      "Gerado 2026-12-28T15:01:02.894231+00:00 UTC. Binance Spot BTC, ETH, SOL e BNB contra USDT. Vela 1d aberta em 2026-12-27 00:00 UTC e encerrada às 00:00 UTC do dia seguinte."
+    ],
+    [
+      "Tendência BTC · SMA50/200",
+      "BEAR STACK (price < 50DMA < 200DMA); 200DMA falling · subscore 5/100. · série BTC/USD: 48,421.03 USD, SMA50 55,035.58, SMA200 68,255.60."
+    ],
+    [
+      "Participação altcoins · SMA50/200",
+      "0% of 19 tracked alts above 200DMA (11% above 50DMA) · subscore 10/100."
+    ],
+    [
+      "Dominância BTC · 30 dias",
+      "Indisponível · NO DATA: Need >= 31 daily dominance points"
+    ],
+    [
+      "Funding · Binance USDⓈ-M",
+      "NEUTRAL (funding near baseline); avg 0.0005%/8h (~0.6% annualized) across 9 perps · subscore 75/100. A skill expressa a taxa por 8h; o arquivo não registra os intervalos por contrato."
+    ],
+    [
+      "Drawdown e volatilidade · BTC",
+      "Drawdown 50.0% from 1y high; volatility elevated (top third of 1y range) · subscore 10/100. · vol. realizada 30d anualizada 91.99%; percentil 100."
+    ],
+    [
+      "Momentum amplo · 30 dias",
+      "BROADLY NEGATIVE: 15% of 20 coins positive over 30d · subscore 20/100."
+    ],
+    [
+      "Binance Spot · BTC/USDT",
+      "Fechamento 49,282.20 USDT; SMA50 55,611.34; SMA150 70,021.49; SMA200 68,379.75. Inclinação da SMA200 em 20d -3.16%."
+    ],
+    [
+      "Radar core4 · regime",
+      "Filtro SMA150 com faixa de 2% inativo; nível indicativo no próximo fechamento 71,480.35 USDT. Acima da SMA200: 0/4; retorno positivo em 20d: 4/4."
+    ],
+    [
+      "BTC/USDT · momentum e força relativa",
+      "Retorno 7d 6.11%, 20d 3.91%, 30d -17.76%; RSI14 47.5. Diferença de retorno em 20d versus BTC: ETH +5.52 pp, SOL -2.83 pp, BNB -0.79 pp."
+    ],
+    [
+      "BTC/USDT · volatilidade e drawdown",
+      "Vol. realizada de 20d anualizada 64.51%; percentil 87.9 em 365 observações de vol. 20d. Fechamento -49.67% ante a máxima intradiária das últimas 365 velas."
+    ],
+    [
+      "Reversão V5 · risco do BTC/USDT",
+      "Janela móvel de até 180 retornos de 1d até a mesma vela do radar; VaR95 3.92%, ES95 6.84%, VaR99 7.67%, ES99 12.12%. Medidas históricas de perda diária do ativo."
+    ]
+  ],
+  "interpretation": [
+    "Convergência na tendência: a estrutura do BTC no CoinGecko é não construtiva e o fechamento BTC/USDT está abaixo da SMA200 no Spot.",
+    "O filtro local SMA150 com histerese está inativo. A zona ampla também incorpora participação e outros componentes; os resultados podem divergir por universo, moeda e janela.",
+    "Os retornos do BTC em 7 e 30 dias têm sinais opostos. O impulso curto e a tendência recente apontam em direções diferentes.",
+    "O funding ficou próximo da linha de base da skill, enquanto tendência, participação e volatilidade apontaram fragilidade. O recorte de nove perpétuos oferece pouca evidência de posições compradas excessivas e cobre apenas a Binance.",
+    "No core4, 4/4 ativos avançaram em 20 dias e 0/4 estão acima da SMA50. A recuperação recente tem uma janela mais curta que a leitura estrutural. No universo amplo, 15% avançaram em 30 dias. Universo e horizonte diferentes explicam parte da diferença.",
+    "O drawdown local usa a máxima intradiária em USDT; a skill compara com o pico da série de preços em USD. Volatilidade de 20d, percentil de volatilidade de 30d e ES medem aspectos distintos.",
+    "A seleção por capitalização depende da lista de exclusão da skill. O universo consultado inclui Ripple USD e Tether Gold; a amplitude e o momentum amplo incorporam esses perfis de preço quando elegíveis.",
+    "O horário CoinGecko indica a montagem do snapshot. O cache diário da skill guarda preços sem timestamps individuais, e o relatório não fornece o timestamp de cada taxa de funding. A exata sincronia das fontes é indeterminada.",
+    "Os alvos locais das carteiras apareceram como «4/4 em caixa · alvo» no radar gerado. Eles são saídas das regras locais e ficam fora do cálculo de regime.",
+    "A V5 e o radar usam o mesmo histórico Spot; sua concordância compartilha essa fonte. A cauda de 1% do ES99 usa cerca de duas observações em 180 dias."
+  ],
+  "watch": [
+    "Reavaliar após nova vela ou mudança na relação do BTC com SMA50/SMA200 e no filtro local perto de 71,480.35 USDT no próximo fechamento. Esse nível muda com a janela.",
+    "Reavaliar se a participação das altcoins ou o momentum de 30d mudarem de direção, se o drawdown se aprofundar, ou se volatilidade e perdas de cauda crescerem.",
+    "Recalcular com a recuperação de qualquer componente ausente ou com alteração relevante no funding. Uma mudança na paridade USDT/USD ou nos horários de observação pode explicar diferenças de preço e de tendência."
+  ],
+  "reports": [
+    [
+      "Regime amplo · JSON",
+      "crypto_regime.json"
+    ],
+    [
+      "Regime amplo · Markdown",
+      "crypto_regime.md"
+    ],
+    [
+      "Dossiê local · indicadores e reversões",
+      "btc_local/latest_briefing.md"
+    ],
+    [
+      "Radar local individual · JSON",
+      "btc_local/latest_radar.json"
+    ],
+    [
+      "Indicadores BTC/USDT e risco V5 · JSON",
+      "btc_local/btc_indicadores.json"
+    ],
+    [
+      "Método da série histórica em USD · CoinGecko",
+      "https://docs.coingecko.com/reference/coins-id-market-chart"
+    ],
+    [
+      "Fonte de funding · Binance",
+      "https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Mark-Price"
+    ]
+  ]
+}
