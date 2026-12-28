@@ -22,7 +22,7 @@ from crypto_lab.research.ensemble import (  # noqa: E402
     save_ensemble,
     validate_ensemble,
 )
-from crypto_lab.research.evaluator import btc_reference, cross_universe_eval, evaluate_spec  # noqa: E402
+from crypto_lab.research.evaluator import btc_reference, cross_universe_eval, evaluate_blind_test, evaluate_spec  # noqa: E402
 from crypto_lab.research.loop import RESEARCH_DIR, RESULTS_DIR, load_data, load_extended_data  # noqa: E402
 
 KELTNER = "keltner_50_20_b25_btc_sma200"
@@ -51,27 +51,33 @@ def fmt(x, nd=2):
 
 def evaluate_ensemble(ens, data, ext):
     fn = lambda _spec, d: generate_ensemble_targets(ens, d)  # noqa: E731
-    r = evaluate_spec(ens, data, keep_equity=True, target_fn=fn)
-    r["cross_universe"] = cross_universe_eval(ens, ext, target_fn=fn)
+    r = evaluate_spec(ens, data, keep_equity=True, target_fn=fn, ext_data=ext)
+    r["blind_test"] = evaluate_blind_test(ens, data, ext_data=ext, target_fn=fn)
     return r
 
 
 def row(name, r):
-    cu = r.get("cross_universe", {})
+    bt = r.get("blind_test") or {}
+    c4 = bt.get("core4") or r.get("val", {})
+    ex = bt.get("ex_sol") or r.get("ex_sol", {}).get("val", {})
+    st = bt.get("stress_2x") or r.get("stress_2x", {}).get("val", {})
+    e8 = bt.get("ext8") or {}
     return {
         "estrategia": name,
         "status_gates_core4": r.get("status"),
         "train_return_pct": r["train"]["total_return_pct"],
         "train_sharpe": r["train"]["sharpe"],
         "train_max_dd_pct": r["train"]["max_drawdown_pct"],
-        "oos_return_pct": r["oos"]["total_return_pct"],
-        "oos_sharpe": r["oos"]["sharpe"],
-        "oos_max_dd_pct": r["oos"]["max_drawdown_pct"],
-        "ex_sol_oos_return_pct": r["ex_sol"]["oos"]["total_return_pct"],
-        "stress2x_oos_return_pct": r["stress_2x"]["oos"]["total_return_pct"],
-        "ext8_oos_return_pct": cu.get("ext8_oos_return"),
-        "ext8_oos_sharpe": cu.get("ext8_oos_sharpe"),
-        "ext8_oos_dd_pct": cu.get("ext8_oos_dd"),
+        "val_return_pct": r["val"]["total_return_pct"],
+        "val_sharpe": r["val"]["sharpe"],
+        "oos_return_pct": c4.get("total_return_pct"),
+        "oos_sharpe": c4.get("sharpe"),
+        "oos_max_dd_pct": c4.get("max_drawdown_pct"),
+        "ex_sol_oos_return_pct": ex.get("total_return_pct"),
+        "stress2x_oos_return_pct": st.get("total_return_pct"),
+        "ext8_oos_return_pct": e8.get("total_return_pct"),
+        "ext8_oos_sharpe": e8.get("sharpe"),
+        "ext8_oos_dd_pct": e8.get("max_drawdown_pct"),
         "full_max_dd_pct": r["full"]["max_drawdown_pct"],
     }
 
@@ -129,19 +135,19 @@ def main() -> None:
     for ens in ensembles:
         r = evaluate_ensemble(ens, data, ext)
         results[ens.name] = r
-        curves[ens.name] = r["_equity_full"]
+        curves[ens.name] = r["_equity_dev"]
         save_ensemble(ens, RESEARCH_DIR / "ensembles" / f"{ens.name}.json")
 
     comp_names = list(dict.fromkeys([KELTNER, DUAL, EMA] + [s.name for e in ensembles for s, _ in e.components]))
     for name in comp_names:
         spec = resolve_component(name)
-        r = evaluate_spec(spec, data, keep_equity=True)
-        r["cross_universe"] = cross_universe_eval(spec, ext)
+        r = evaluate_spec(spec, data, keep_equity=True, ext_data=ext)
+        r["blind_test"] = evaluate_blind_test(spec, data, ext_data=ext)
         results[name] = r
-        curves[name] = r["_equity_full"]
+        curves[name] = r["_equity_dev"]
 
     btc = btc_reference(data)
-    curves["Buy & Hold BTC"] = btc["_equity_full"]
+    curves["Buy & Hold BTC"] = btc["_equity_dev"]
 
     ordered_names = ens_names + [n for n in comp_names if n not in ens_names]
     rows = [row(n, results[n]) for n in ordered_names]
@@ -150,8 +156,8 @@ def main() -> None:
         "estrategia": "Buy & Hold BTC", "status_gates_core4": "referência",
         "train_return_pct": b["train"]["total_return_pct"], "train_sharpe": b["train"]["sharpe"],
         "train_max_dd_pct": b["train"]["max_drawdown_pct"],
-        "oos_return_pct": b["oos"]["total_return_pct"], "oos_sharpe": b["oos"]["sharpe"],
-        "oos_max_dd_pct": b["oos"]["max_drawdown_pct"],
+        "oos_return_pct": b["blind_test"]["core4"]["total_return_pct"], "oos_sharpe": b["blind_test"]["core4"]["sharpe"],
+        "oos_max_dd_pct": b["blind_test"]["core4"]["max_drawdown_pct"],
     })
     df = pd.DataFrame(rows)
     df.to_csv(RESEARCH_DIR / "ensemble_summary.csv", index=False)
@@ -159,7 +165,7 @@ def main() -> None:
     # Escolha do ensemble padrão: maior Sharpe no OOS entre os aprovados nos gates; desempate pelo DD OOS mais raso.
     def key(n):
         r = results[n]
-        return (1 if r.get("status") == "APROVADA" else 0, r["oos"]["sharpe"], r["oos"]["max_drawdown_pct"])
+        return (1 if r.get("status") == "APROVADA" else 0, r["val"]["sharpe"], r["val"]["max_drawdown_pct"])
     best = max(ens_names, key=key)
     chosen = next(e for e in ensembles if e.name == best)
     save_ensemble(chosen, RESEARCH_DIR / "ensemble_spec.json")

@@ -23,6 +23,8 @@ from urllib.parse import urlencode, urlparse
 
 import requests
 
+from crypto_lab.http import request_with_rate_limit
+
 from crypto_lab.paper.broker import UnsafeEndpointError, floor_to_step, to_binance
 
 log = logging.getLogger("live")
@@ -275,13 +277,15 @@ class LiveClient:
             headers["X-MBX-APIKEY"] = self.api_key
 
         try:
-            resp = requests.request(
-                method,
-                f"{base}{path}",
-                params=params,
-                headers=headers,
-                timeout=self.timeout,
-                allow_redirects=False,
+            resp = request_with_rate_limit(
+                lambda: requests.request(
+                    method,
+                    f"{base}{path}",
+                    params=params,
+                    headers=headers,
+                    timeout=self.timeout,
+                    allow_redirects=False,
+                )
             )
         except requests.RequestException as exc:
             clean = _redact_secrets(str(exc), [self.api_key, self._secret_str, sig])

@@ -9,6 +9,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from crypto_lab.http import request_with_rate_limit
+
 SYMBOLS = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "BNB/USDT"]  # universo core4
 EXTENDED_SYMBOLS = SYMBOLS + ["LINK/USDT", "AVAX/USDT", "ADA/USDT", "XRP/USDT"]  # universo ext8
 UNIVERSES = {"core4": SYMBOLS, "extended": EXTENDED_SYMBOLS, "ext8": EXTENDED_SYMBOLS}
@@ -52,7 +54,7 @@ def _fetch_klines_rest(symbol: str, timeframe: str, start_ms: int, end_ms: int |
     for url in BASE_URLS:
         for attempt in range(3):
             try:
-                resp = requests.get(url, params=params, timeout=30)
+                resp = request_with_rate_limit(lambda: requests.get(url, params=params, timeout=30))
                 if resp.status_code == 200:
                     return resp.json()
                 last_err = RuntimeError(f"{url} -> HTTP {resp.status_code}: {resp.text[:200]}")

@@ -1,0 +1,21 @@
+{
+  "name": "keltner_30_14_b15_asset_sma150_invvol__evo_42_6",
+  "hypothesis": "Mutação local (atr) de keltner_30_14_b15_asset_sma150_invvol.",
+  "signal_type": "keltner_breakout",
+  "params": {
+    "ema_window": 30,
+    "atr_window": 14,
+    "band_mult": 1.5,
+    "exit_mult": 1.0
+  },
+  "regime_filter": "asset_sma",
+  "regime_window": 150,
+  "regime_buffer": 0.0,
+  "rs_filter": "none",
+  "rs_window": 30,
+  "atr_stop_mult": 3.5,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": null,
+  "vol_window": 20
+}

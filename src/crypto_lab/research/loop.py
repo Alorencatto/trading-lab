@@ -166,12 +166,12 @@ def read_experiments(path: Path) -> list[dict]:
     return out
 
 
-def run_systematic(data, research_dir: Path = RESEARCH_DIR, gates: GateConfig | None = None) -> list[dict]:
+def run_systematic(data, research_dir: Path = RESEARCH_DIR, gates: GateConfig | None = None, ext_data=None) -> list[dict]:
     results = []
     log_path = research_dir / "experiments.jsonl"
     for raw in SYSTEMATIC_BATCH:
         spec = validate_spec(raw)
-        res = evaluate_spec(spec, data, gates, keep_equity=True)
+        res = evaluate_spec(spec, data, gates, keep_equity=True, ext_data=ext_data)
         res["source"] = "systematic"
         res["evaluated_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         append_experiment(res, log_path)
@@ -247,7 +247,7 @@ def _summary_for_llm(records: list[dict]) -> str:
     ranked = sorted([r for r in records if "research_score" in r], key=lambda r: r["research_score"], reverse=True)
     top = [
         {"name": r["name"], "spec": r["spec"], "status": r["status"], "score": r["research_score"],
-         "oos_return": r["oos"]["total_return_pct"], "oos_sharpe": r["oos"]["sharpe"]}
+         "val_return": r["val"]["total_return_pct"], "val_sharpe": r["val"]["sharpe"]}
         for r in ranked[:5]
     ]
     rejected = [
@@ -258,7 +258,7 @@ def _summary_for_llm(records: list[dict]) -> str:
 
 
 def run_llm_rounds(data, rounds: int, research_dir: Path = RESEARCH_DIR, gates: GateConfig | None = None,
-                   llm_fn=None) -> list[dict]:
+                   llm_fn=None, ext_data=None) -> list[dict]:
     cfg = detect_llm()
     if llm_fn is None:
         if cfg is None:
@@ -289,7 +289,7 @@ def run_llm_rounds(data, rounds: int, research_dir: Path = RESEARCH_DIR, gates: 
             results.append(record)
             print(f"Rodada {i + 1}: proposta inválida ({exc})")
             continue
-        res = evaluate_spec(spec, data, gates, keep_equity=True)
+        res = evaluate_spec(spec, data, gates, keep_equity=True, ext_data=ext_data)
         res["source"] = "llm"
         res["round"] = i + 1
         res["evaluated_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -409,7 +409,7 @@ def mutate_spec(spec: StrategySpec, rng, tag: str) -> dict:
 
 
 def run_evolution(data, n_candidates: int = 12, research_dir: Path = RESEARCH_DIR,
-                 gates: GateConfig | None = None, seed: int = 42) -> list[dict]:
+                 gates: GateConfig | None = None, seed: int = 42, ext_data=None) -> list[dict]:
     """Evolução local determinística em torno das melhores estratégias aprovadas."""
     import random
 
@@ -449,7 +449,7 @@ def run_evolution(data, n_candidates: int = 12, research_dir: Path = RESEARCH_DI
         if key in seen:
             continue
         seen.add(key)
-        res = evaluate_spec(cand, data, gates, keep_equity=True)
+        res = evaluate_spec(cand, data, gates, keep_equity=True, ext_data=ext_data)
         res["source"] = "evolve"
         res["parent"] = parent.name
         res["evaluated_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")

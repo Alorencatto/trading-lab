@@ -14,6 +14,8 @@ from urllib.parse import urlencode, urlparse
 
 import requests
 
+from crypto_lab.http import request_with_rate_limit
+
 FEE = 0.001
 SLIPPAGE = 0.0005
 
@@ -49,7 +51,7 @@ def fetch_live_prices(symbols: list[str], base_url: str = PUBLIC_DATA_URL, timeo
         last_err: Exception | None = None
         for attempt in range(3):
             try:
-                r = requests.get(f"{base_url}/api/v3/ticker/price", params={"symbol": to_binance(s)}, timeout=timeout)
+                r = request_with_rate_limit(lambda: requests.get(f"{base_url}/api/v3/ticker/price", params={"symbol": to_binance(s)}, timeout=timeout))
                 if r.status_code == 200:
                     out[s] = float(r.json()["price"])
                     break
@@ -138,8 +140,7 @@ class TestnetClient:
             headers["X-MBX-APIKEY"] = self.api_key
         elif self.api_key:
             headers["X-MBX-APIKEY"] = self.api_key
-        resp = requests.request(method, f"{base}{path}", params=params, headers=headers,
-                                timeout=self.timeout, allow_redirects=False)
+        resp = request_with_rate_limit(lambda: requests.request(method, f"{base}{path}", params=params, headers=headers, timeout=self.timeout, allow_redirects=False))
         if 300 <= resp.status_code < 400:
             raise UnsafeEndpointError(f"Redirecionamento recusado pela Testnet: HTTP {resp.status_code}")
         if resp.status_code != 200:

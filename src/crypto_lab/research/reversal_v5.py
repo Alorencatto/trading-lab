@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+EXPERIMENT_STATUS = "ARCHIVED_EXPERIMENT"  # V5 ficou atrás de V3/V4 no histórico completo; mantida só como estudo.
+
 from dataclasses import dataclass
 from decimal import Decimal
 from math import isfinite

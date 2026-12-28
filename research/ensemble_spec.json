@@ -1,20 +1,21 @@
 {
   "name": "ensemble_diversified",
-  "description": "33% risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1 + 33% keltner_50_20_b25_btc_sma200__evo_42_5 + 34% ema_10_50_btc_sma200",
+  "description": "33% keltner_20_14_b2_x0 + 33% squeeze_20_2_p35_invvol__evo_42_11 + 34% rsi14_reversion_btc_sma200",
   "components": [
     {
       "spec": {
-        "name": "risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1",
-        "hypothesis": "Mutação local (sizing) de risk_mom_20_20_top2_btc150_buf2_invvol.",
-        "signal_type": "risk_adj_momentum",
+        "name": "keltner_20_14_b2_x0",
+        "hypothesis": "Rompimento do canal de Keltner captura expansão de volatilidade a favor da tendência.",
+        "signal_type": "keltner_breakout",
         "params": {
-          "lookback": 20,
-          "vol_lookback": 20,
-          "top_k": 2
+          "ema_window": 20,
+          "atr_window": 14,
+          "band_mult": 2.0,
+          "exit_mult": 0.0
         },
-        "regime_filter": "btc_sma",
-        "regime_window": 150,
-        "regime_buffer": 0.02,
+        "regime_filter": "none",
+        "regime_window": 200,
+        "regime_buffer": 0.0,
         "rs_filter": "none",
         "rs_window": 30,
         "atr_stop_mult": null,
@@ -27,23 +28,24 @@
     },
     {
       "spec": {
-        "name": "keltner_50_20_b25_btc_sma200__evo_42_5",
-        "hypothesis": "Mutação local (sizing) de keltner_50_20_b25_btc_sma200.",
-        "signal_type": "keltner_breakout",
+        "name": "squeeze_20_2_p35_invvol__evo_42_11",
+        "hypothesis": "Mutação local (sizing) de squeeze_20_2_p35_invvol.",
+        "signal_type": "vol_compression_breakout",
         "params": {
-          "ema_window": 50,
-          "atr_window": 20,
-          "band_mult": 2.5,
-          "exit_mult": 0.5
+          "bb_window": 20,
+          "bb_mult": 2.0,
+          "squeeze_pct": 35.0,
+          "squeeze_lookback": 100,
+          "squeeze_recent": 5
         },
-        "regime_filter": "btc_sma",
+        "regime_filter": "none",
         "regime_window": 200,
         "regime_buffer": 0.0,
         "rs_filter": "none",
         "rs_window": 30,
         "atr_stop_mult": null,
         "atr_window": 14,
-        "sizing_mode": "inv_vol",
+        "sizing_mode": "equal",
         "target_vol": null,
         "vol_window": 20
       },
@@ -51,12 +53,13 @@
     },
     {
       "spec": {
-        "name": "ema_10_50_btc_sma200",
-        "hypothesis": "Cruzamento rápido só a favor do regime de alta do BTC.",
-        "signal_type": "ema_cross",
+        "name": "rsi14_reversion_btc_sma200",
+        "hypothesis": "RSI14 < 35 em regime de alta do BTC, saída em RSI > 55.",
+        "signal_type": "rsi_reversion",
         "params": {
-          "fast": 10,
-          "slow": 50
+          "rsi_period": 14,
+          "entry_rsi": 35.0,
+          "exit_rsi": 55.0
         },
         "regime_filter": "btc_sma",
         "regime_window": 200,

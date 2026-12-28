@@ -1,0 +1,22 @@
+{
+  "name": "squeeze_20_2_p35_invvol__evo_42_2",
+  "hypothesis": "Mutação local (regime_buffer) de squeeze_20_2_p35_invvol.",
+  "signal_type": "vol_compression_breakout",
+  "params": {
+    "bb_window": 20,
+    "bb_mult": 2.0,
+    "squeeze_pct": 35.0,
+    "squeeze_lookback": 100,
+    "squeeze_recent": 5
+  },
+  "regime_filter": "btc_sma",
+  "regime_window": 200,
+  "regime_buffer": 0.015,
+  "rs_filter": "none",
+  "rs_window": 30,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": null,
+  "vol_window": 20
+}

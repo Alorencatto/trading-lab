@@ -1,0 +1,21 @@
+{
+  "name": "keltner_20_14_b2_x0__evo_42_13",
+  "hypothesis": "Mutação local (sizing) de keltner_20_14_b2_x0.",
+  "signal_type": "keltner_breakout",
+  "params": {
+    "ema_window": 20,
+    "atr_window": 14,
+    "band_mult": 2.0,
+    "exit_mult": 0.0
+  },
+  "regime_filter": "none",
+  "regime_window": 200,
+  "regime_buffer": 0.0,
+  "rs_filter": "none",
+  "rs_window": 30,
+  "atr_stop_mult": null,
+  "atr_window": 14,
+  "sizing_mode": "inv_vol",
+  "target_vol": null,
+  "vol_window": 20
+}

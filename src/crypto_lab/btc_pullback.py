@@ -113,15 +113,25 @@ class Position:
     risk_usdt: float
 
     @classmethod
-    def at_open(cls, timestamp: pd.Timestamp, price: float, distance: float, capital: float) -> Position:
-        entry = price * (1 + SLIPPAGE)
-        risk_fraction = distance / entry + ROUND_TRIP
+    def at_open(
+        cls,
+        timestamp: pd.Timestamp,
+        price: float,
+        distance: float,
+        capital: float,
+        *,
+        fee: float = FEE,
+        slippage: float = SLIPPAGE,
+    ) -> Position:
+        entry = price * (1 + slippage)
+        round_trip = 2 * (fee + slippage)
+        risk_fraction = distance / entry + round_trip
         budget = min(capital * RISK / risk_fraction, capital)
         return cls(timestamp.isoformat(), entry, entry - distance, entry + 2 * distance,
-                   budget, budget / (entry * (1 + FEE)), budget * risk_fraction)
+                   budget, budget / (entry * (1 + fee)), budget * risk_fraction)
 
-    def proceeds(self, price: float) -> float:
-        return self.quantity * price * (1 - SLIPPAGE) * (1 - FEE)
+    def proceeds(self, price: float, *, fee: float = FEE, slippage: float = SLIPPAGE) -> float:
+        return self.quantity * price * (1 - slippage) * (1 - fee)
 
     def meets_minimum(self, min_notional: float) -> bool:
         entry_notional = self.quantity * self.entry
@@ -158,13 +168,23 @@ class Account:
         self.roll_day(timestamp)
         return self.position is None and not self.halted and self.entries < MAX_ENTRIES
 
-    def process(self, bar, setup: Setup = SETUP_15M, min_notional: float = MIN_NOTIONAL) -> dict | None:
+    def process(
+        self,
+        bar,
+        setup: Setup = SETUP_15M,
+        min_notional: float = MIN_NOTIONAL,
+        *,
+        fee: float = FEE,
+        slippage: float = SLIPPAGE,
+    ) -> dict | None:
         if getattr(bar, "volume", 1) == 0:
             self.pending_distance = None
             return None
         if self.pending_distance is not None:
             if self.can_enter(bar.Index):
-                candidate = Position.at_open(bar.Index, bar.open, self.pending_distance, self.capital)
+                candidate = Position.at_open(
+                    bar.Index, bar.open, self.pending_distance, self.capital, fee=fee, slippage=slippage
+                )
                 if candidate.meets_minimum(min_notional):
                     self.position = candidate
                     self.entries += 1
@@ -179,7 +199,7 @@ class Account:
         if exit_info is None:
             return None
         reason, price, timestamp = exit_info
-        pnl = position.proceeds(price) - position.budget
+        pnl = position.proceeds(price, fee=fee, slippage=slippage) - position.budget
         result_r = pnl / position.risk_usdt
         self.roll_day(timestamp)
         self.realized_r += result_r
@@ -199,31 +219,43 @@ class Account:
             return True
         return False
 
-    def equity(self, close: float) -> float:
+    def equity(self, close: float, *, fee: float = FEE, slippage: float = SLIPPAGE) -> float:
         if self.position is None:
             return self.capital
-        return self.capital - self.position.budget + self.position.proceeds(close)
+        return self.capital - self.position.budget + self.position.proceeds(close, fee=fee, slippage=slippage)
 
 
 def simulate(
-    bars: pd.DataFrame, capital: float, setup: Setup = SETUP_15M, min_notional: float = MIN_NOTIONAL,
+    bars: pd.DataFrame,
+    capital: float,
+    setup: Setup = SETUP_15M,
+    min_notional: float = MIN_NOTIONAL,
+    *,
+    fee: float = FEE,
+    slippage: float = SLIPPAGE,
 ) -> tuple[dict, pd.DataFrame, pd.Series]:
     account = Account(capital)
     trades = []
     equity = [capital]
     for bar in bars.itertuples():
-        trade = account.process(bar, setup, min_notional)
+        trade = account.process(bar, setup, min_notional, fee=fee, slippage=slippage)
         if trade is not None:
             trades.append(trade)
         account.queue(bar, setup)
-        equity.append(account.equity(bar.close))
+        equity.append(account.equity(bar.close, fee=fee, slippage=slippage))
     timestamps = (bars.index + setup.step).insert(0, bars.index[0])
     curve = pd.Series(equity, index=timestamps, name="equity")
     gains = sum(trade["pnl_usdt"] for trade in trades if trade["pnl_usdt"] > 0)
     losses = -sum(trade["pnl_usdt"] for trade in trades if trade["pnl_usdt"] < 0)
     profit_factor = gains / losses if losses else (float("inf") if gains else None)
+    win_rate = (100.0 * sum(1 for t in trades if t["pnl_usdt"] > 0) / len(trades)) if trades else 0.0
+    exp_usdt = (sum(t["pnl_usdt"] for t in trades) / len(trades)) if trades else 0.0
+    exp_r = (sum(t["result_r"] for t in trades) / len(trades)) if trades else 0.0
     metrics = {
         "trades": len(trades), "skipped_minimum": account.skipped_minimum, "profit_factor": profit_factor,
+        "win_rate_pct": round(win_rate, 2),
+        "expectancy_usdt": round(exp_usdt, 4),
+        "expectancy_r": round(exp_r, 4),
         "return_pct": 100 * (curve.iloc[-1] / capital - 1),
         "max_drawdown_pct": 100 * (1 - curve / curve.cummax()).max(),
         "open_position": account.position is not None,

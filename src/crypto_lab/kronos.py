@@ -1,6 +1,13 @@
 """Previsão de fechamento e avaliação temporal com Kronos-small."""
 from __future__ import annotations
 
+KRONOS_PAUSED = True
+KRONOS_PAUSE_REASON = (
+    "Kronos pausado como sinal: MAE de 7.705,01 USDT na avaliação de 28 dias "
+    "contra 3.385,68 USDT da referência ingênua de último fechamento (acerto direcional 50,0%). "
+    "Só retomar após superar o último fechamento fora da amostra."
+)
+
 import sys
 
 import numpy as np

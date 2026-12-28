@@ -8,6 +8,8 @@ from urllib.parse import urlencode
 import pandas as pd
 import requests
 
+from crypto_lab.http import request_with_rate_limit
+
 from bot.config import UNIVERSE
 
 DAY = 86_400_000
@@ -30,8 +32,8 @@ class Binance:
             headers["X-MBX-APIKEY"] = self.credentials.key
         elif endpoint not in {"time", "exchangeInfo", "ticker/bookTicker", "klines"}:
             raise ValueError("Endpoint bloqueado")
-        response = self.http.get("https://api.binance.com/api/v3/" + endpoint,
-                                 params=params, headers=headers, timeout=12, allow_redirects=False)
+        response = request_with_rate_limit(lambda: self.http.get("https://api.binance.com/api/v3/" + endpoint,
+                                 params=params, headers=headers, timeout=12, allow_redirects=False))
         if response.status_code != 200:
             raise ValueError("HTTP " + str(response.status_code))
         return response.json()

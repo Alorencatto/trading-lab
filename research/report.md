@@ -1,176 +1,151 @@
 # Relatório do Research Loop
 
-Experimentos avaliados (únicos por nome): **58** · Aprovadas: **17** · Rejeitadas: **41**
+Experimentos avaliados (únicos por nome): **58** · Aprovadas: **13** · Rejeitadas: **45**
 
-## Como as estratégias são avaliadas
+## Separação temporal anti-overfitting
 
-- Dados: Binance Spot 1d, BTC/ETH/SOL/BNB. Sinal no fechamento de `t`, execução na abertura de `t+1`.
-- Custos: 0,10% de taxa + 0,05% de slippage por lado.
-- Treino fixo: 2021-01-01 a 2024-12-31. OOS fixo: 2025-01-01 até a última vela fechada.
-- Walk-forward: janelas sequenciais de 6 meses a partir de 2022-01-01, parâmetros congelados, cada janela começa em USDT.
-- Stress de custos 2×: 0,20% de taxa + 0,10% de slippage.
-- Ex-SOL: reavaliação só com BTC, ETH e BNB.
+- **Treino:** 2021-01-01 a 2023-06-30 (2,5 anos: bull 2021, bear 2022 e recuperação H1 2023).
+- **Validação:** 2023-07-01 a 2024-12-31 (1,5 ano: lateralização H2 2023 e bull 2024). Usada para gates, pontuação (`research_score`), evolução e rodadas com LLM.
+- **Teste cego:** 2025-01-01 até a última vela fechada (~2 anos, incluindo drawdown severo do BTC). Tocado uma única vez depois de congelar os candidatos.
+- **Gate de 8 pares:** o universo estendido (BTC, ETH, SOL, BNB, LINK, AVAX, ADA, XRP) é verificado na validação antes de aprovar qualquer candidato e antes de promover `best_spec.json`.
+- Custos padrão: 0,10% de taxa + 0,05% de slippage por lado. Stress 2x: 0,20% + 0,10%.
 
-### Gates de promoção (todos obrigatórios)
+## Ranking na Validação (2023-07-01 a 2024-12-31)
 
-1. Pelo menos 25 trades no período completo e 8 no OOS.
-2. OOS supera Buy & Hold BTC em retorno **e** em drawdown máximo.
-3. Sharpe no treino ≥ 0,7.
-4. Drawdown máximo do período completo mais raso que -45%.
-5. CAGR no treino sem SOL > 10%.
-6. OOS sem SOL supera Buy & Hold BTC em retorno.
-7. OOS com custos 2× supera Buy & Hold BTC, e CAGR do período completo com custos 2× > 0.
-8. Retorno no OOS (2025–2026) estritamente positivo (> 0%).
-9. Retorno no OOS com custos 2× estritamente positivo (> 0%).
-10. Retorno no OOS sem SOL estritamente positivo (> 0%).
+| Estratégia | Status | Score | Treino ret. | Treino Sharpe | Val ret. | Val Sharpe | Val DD | Ex-SOL Val | Custos 2x Val | WF % pos. | 8p Val ret. | 8p Val Sharpe | 8p Val DD |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dual_momentum_90_top1_btc_sma200 | REJEITADA | 6,640 | -5,98% | 0,04 | 346,59% | 1,73 | -40,10% | 114,37% | 330,15% | 33% | 435,88% | 1,77 | -40,94% |
+| risk_mom_20_20_top2_btc150_buf2_invvol | REJEITADA | 6,454 | 28,16% | 0,49 | 244,63% | 2,10 | -37,30% | 76,25% | 224,13% | 50% | 315,42% | 2,27 | -41,56% |
+| ema_50_200 | REJEITADA | 6,144 | 91,38% | 0,89 | 216,22% | 1,85 | -30,72% | 122,87% | 214,53% | 67% | 146,76% | 1,53 | -33,87% |
+| keltner_50_20_b25_btc_sma200 | REJEITADA | 5,770 | 7,93% | 0,25 | 154,36% | 1,86 | -25,74% | 98,82% | 151,21% | 50% | 208,34% | 2,08 | -23,03% |
+| keltner_50_20_b25_btc200_buf2 | REJEITADA | 5,697 | 77,33% | 1,00 | 151,66% | 1,84 | -25,74% | 98,82% | 148,54% | 50% | 202,18% | 2,04 | -24,45% |
+| squeeze_20_2_p35_invvol__evo_42_8 | REJEITADA | 5,526 | 5,63% | 0,24 | 106,69% | 1,96 | -12,95% | 34,99% | 101,34% | 67% | 116,36% | 2,29 | -12,07% |
+| dual_momentum_30_top2 | REJEITADA | 5,440 | 1375,42% | 1,69 | 202,61% | 1,62 | -42,60% | 115,52% | 186,04% | 50% | 408,14% | 1,89 | -46,76% |
+| keltner_20_14_b2_x0 | APROVADA | 5,433 | 608,13% | 1,98 | 99,45% | 1,77 | -19,24% | 47,40% | 94,66% | 67% | 193,06% | 2,44 | -19,84% |
+| squeeze_20_2_p30 | REJEITADA | 5,420 | 36,48% | 0,65 | 104,37% | 1,86 | -13,00% | 26,20% | 99,29% | 83% | 109,09% | 1,96 | -16,96% |
+| donchian_55_20 | REJEITADA | 5,366 | 53,45% | 0,66 | 139,08% | 1,76 | -23,64% | 97,01% | 136,29% | 67% | 154,55% | 1,75 | -30,02% |
+| squeeze_20_2_p35_invvol__evo_42_11 | APROVADA | 5,266 | 49,17% | 0,79 | 100,14% | 1,81 | -13,00% | 22,77% | 94,87% | 83% | 101,70% | 1,86 | -19,04% |
+| donchian_20_10_btc_sma200 | REJEITADA | 5,233 | -7,02% | -0,05 | 142,52% | 1,80 | -27,91% | 67,69% | 136,79% | 50% | 223,47% | 2,18 | -28,73% |
+| keltner_20_14_b2_x0__evo_42_7 | APROVADA | 5,194 | 581,29% | 1,94 | 97,32% | 1,74 | -21,46% | 46,58% | 92,44% | 67% | 179,90% | 2,35 | -21,05% |
+| squeeze_20_2_p35_invvol | APROVADA | 5,168 | 34,68% | 0,63 | 94,02% | 1,75 | -12,95% | 24,01% | 88,17% | 83% | 93,29% | 1,88 | -18,02% |
+| donchian_20_10_btc_sma100_invvol | REJEITADA | 5,159 | -3,23% | 0,05 | 124,57% | 1,77 | -25,74% | 73,50% | 118,80% | 50% | 224,22% | 2,29 | -27,20% |
+| squeeze_20_2_p35_invvol__evo_42_2 | REJEITADA | 5,142 | 5,63% | 0,24 | 99,80% | 1,85 | -12,95% | 30,85% | 94,76% | 67% | 107,57% | 2,13 | -15,64% |
+| keltner_20_14_b2_x0__evo_42_13 | APROVADA | 5,049 | 508,68% | 1,90 | 77,22% | 1,59 | -19,71% | 46,05% | 72,35% | 67% | 170,09% | 2,48 | -19,79% |
+| keltner_20_14_b2_x0__evo_42_1 | APROVADA | 5,049 | 343,45% | 1,99 | 77,22% | 1,59 | -19,71% | 46,05% | 72,35% | 67% | 158,55% | 2,46 | -19,79% |
+| squeeze_20_2_p35_invvol__evo_42_5 | APROVADA | 4,936 | 35,44% | 0,69 | 74,86% | 1,92 | -11,34% | 19,12% | 69,85% | 67% | 46,79% | 1,55 | -15,81% |
+| donchian_55_20_invvol_tv60 | REJEITADA | 4,913 | 14,95% | 0,34 | 109,49% | 1,66 | -24,95% | 94,57% | 106,79% | 67% | 117,58% | 1,75 | -26,71% |
+| donchian_100_40_btc_sma200 | REJEITADA | 4,873 | -15,51% | -0,39 | 130,83% | 1,62 | -22,16% | 88,72% | 129,31% | 50% | 153,11% | 1,72 | -22,62% |
+| ema_10_50_btc_sma200 | REJEITADA | 4,870 | 13,24% | 0,33 | 153,84% | 1,75 | -33,25% | 74,91% | 148,58% | 33% | 205,71% | 1,94 | -31,79% |
+| donchian_40_15_asset_sma150 | REJEITADA | 4,769 | 43,77% | 0,73 | 112,63% | 1,64 | -24,52% | 74,75% | 109,43% | 50% | 215,81% | 2,17 | -26,62% |
+| supertrend_10_3 | REJEITADA | 4,763 | 665,08% | 1,74 | 134,08% | 1,62 | -35,09% | 51,34% | 129,22% | 67% | 152,77% | 1,64 | -44,76% |
+| donchian_20_10 | REJEITADA | 4,682 | 465,13% | 1,58 | 124,87% | 1,64 | -30,80% | 50,87% | 119,07% | 67% | 184,67% | 1,93 | -36,74% |
+| squeeze_20_2_p25_btc_sma200_atr3 | REJEITADA | 4,677 | 6,11% | 0,25 | 73,45% | 1,64 | -12,16% | 17,45% | 70,04% | 67% | 96,70% | 2,01 | -10,74% |
+| keltner_50_20_b25_btc200_rs_fb | REJEITADA | 4,578 | 49,80% | 0,76 | 107,45% | 1,53 | -26,62% | 53,71% | 99,52% | 67% | 138,54% | 1,76 | -25,03% |
+| squeeze_30_25_p40_asset_sma150 | REJEITADA | 4,535 | -12,08% | -0,32 | 85,97% | 1,74 | -15,69% | 21,81% | 83,55% | 50% | 134,49% | 2,08 | -14,02% |
+| donchian_20_10_atr3 | REJEITADA | 4,406 | 519,34% | 1,76 | 109,51% | 1,65 | -28,47% | 21,79% | 103,95% | 67% | 112,49% | 1,65 | -32,55% |
+| keltner_20_14_b2_x0__evo_42_10 | APROVADA | 4,377 | 648,97% | 2,13 | 59,68% | 1,46 | -19,78% | 47,40% | 55,82% | 67% | 76,63% | 1,86 | -20,23% |
+| dual_momentum_20_top3_btc_sma100_invvol_tv70 | REJEITADA | 4,347 | 21,11% | 0,41 | 140,38% | 1,76 | -32,34% | 67,45% | 129,77% | 33% | 227,84% | 1,97 | -40,99% |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_3 | REJEITADA | 4,344 | -32,16% | -0,42 | 81,19% | 1,48 | -24,06% | 38,44% | 78,06% | 67% | 213,50% | 2,24 | -23,31% |
+| ema_20_100 | REJEITADA | 4,097 | 21,62% | 0,42 | 143,90% | 1,52 | -41,41% | 75,32% | 140,99% | 33% | 181,68% | 1,68 | -39,41% |
+| keltner_40_20_b2_atr3 | REJEITADA | 3,991 | 162,24% | 1,16 | 58,28% | 1,25 | -27,89% | 67,16% | 55,04% | 67% | 167,72% | 2,09 | -26,71% |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_12 | APROVADA | 3,955 | 90,17% | 1,11 | 76,79% | 1,42 | -24,13% | 21,05% | 74,05% | 67% | 130,16% | 1,81 | -23,09% |
+| supertrend_10_25_invvol_tv60 | REJEITADA | 3,949 | 212,12% | 1,39 | 89,40% | 1,37 | -40,83% | 56,77% | 83,38% | 50% | 171,00% | 1,90 | -40,58% |
+| ema_30_120_btc_sma200_atr3 | REJEITADA | 3,830 | -10,11% | -0,69 | 66,59% | 1,56 | -16,35% | 12,19% | 64,93% | 33% | 138,41% | 2,07 | -15,75% |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_6 | APROVADA | 3,748 | 67,44% | 1,04 | 63,17% | 1,41 | -23,21% | 21,02% | 60,23% | 50% | 144,20% | 2,00 | -23,09% |
+| supertrend_14_35_btc_sma200 | REJEITADA | 3,737 | 7,14% | 0,23 | 101,31% | 1,43 | -36,84% | 60,75% | 98,09% | 33% | 174,39% | 1,78 | -36,77% |
+| dual_momentum_45_top2_btc_sma200_atr3 | REJEITADA | 3,633 | -6,24% | 0,00 | 137,91% | 1,53 | -49,83% | 19,93% | 127,27% | 17% | 348,27% | 1,93 | -47,30% |
+| ema_10_50_btc200_buf2_rs_fb | REJEITADA | 3,538 | 83,13% | 1,01 | 96,86% | 1,38 | -36,09% | 29,91% | 86,70% | 50% | 127,13% | 1,57 | -34,54% |
+| keltner_30_14_b15_asset_sma150_invvol | APROVADA | 3,475 | 87,11% | 1,13 | 56,30% | 1,25 | -23,92% | 20,07% | 53,45% | 50% | 138,53% | 1,94 | -23,53% |
+| risk_mom_45_30_top2_btc200_rs_fb | REJEITADA | 3,434 | 58,94% | 0,83 | 127,35% | 1,44 | -49,56% | 2,17% | 116,42% | 33% | 323,97% | 1,90 | -53,47% |
+| donchian_30_10_btc100_atr25_invvol | REJEITADA | 3,012 | 81,15% | 1,20 | 34,40% | 1,14 | -22,37% | 17,31% | 31,60% | 50% | 68,87% | 1,89 | -22,04% |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_9 | APROVADA | 2,753 | 75,43% | 1,55 | 20,90% | 1,01 | -11,73% | 21,04% | 18,84% | 50% | 24,95% | 1,35 | -12,13% |
+| keltner_40_20_b2_x1_btc200_beat | REJEITADA | 2,435 | 53,64% | 0,90 | 53,84% | 1,15 | -30,84% | 1,83% | 49,96% | 17% | 78,69% | 1,46 | -26,42% |
+| ema_20_100_atr3_invvol | REJEITADA | 2,395 | 35,58% | 0,60 | 36,82% | 1,06 | -21,47% | 1,37% | 34,81% | 17% | 127,91% | 1,99 | -20,68% |
+| ema_12_60_asset_sma200_tv50 | REJEITADA | 2,301 | 50,53% | 0,80 | 43,13% | 1,02 | -29,89% | 0,72% | 40,50% | 33% | 168,01% | 1,89 | -26,98% |
+| rsi14_reversion_btc_sma200 | APROVADA | 2,244 | 15,81% | 0,69 | 12,10% | 0,83 | -5,71% | 4,82% | 10,96% | 50% | 11,04% | 0,56 | -9,91% |
+| rsi3_reversion_btc_sma150_atr25 | REJEITADA | 2,167 | 1,38% | 0,11 | 18,63% | 0,82 | -8,77% | 14,48% | 15,64% | 50% | 13,21% | 0,55 | -10,07% |
+| risk_mom_30_30_top2_asset200_atr3 | REJEITADA | 2,126 | 94,48% | 1,05 | 20,18% | 0,54 | -37,82% | 56,26% | 14,41% | 67% | 190,82% | 1,56 | -45,34% |
+| dual_momentum_30_top2_asset_sma200_atr3 | REJEITADA | 1,771 | 79,83% | 0,98 | 12,93% | 0,41 | -35,09% | 34,41% | 7,18% | 67% | 164,25% | 1,45 | -44,82% |
+| supertrend_14_35_btc200_buf2_rs_beat | REJEITADA | 1,571 | 45,01% | 0,79 | 31,11% | 0,77 | -34,75% | 1,12% | 27,71% | 17% | 64,68% | 1,26 | -27,33% |
+| dual_momentum_60_top2_invvol | REJEITADA | 1,551 | 115,56% | 0,80 | 38,81% | 0,68 | -56,55% | 45,79% | 32,31% | 33% | 324,40% | 1,61 | -51,71% |
+| supertrend_20_4_asset_sma200 | REJEITADA | 1,548 | 43,95% | 0,65 | 33,70% | 0,79 | -38,64% | -3,74% | 31,79% | 17% | 138,87% | 1,67 | -31,19% |
+| rsi2_reversion_asset_sma200 | REJEITADA | 1,079 | 7,47% | 0,30 | 8,37% | 0,41 | -15,28% | 8,55% | 2,52% | 50% | 0,06% | 0,07 | -12,66% |
+| ema_20_80_btc_sma150_atr25 | REJEITADA | 0,992 | -7,97% | -0,22 | 6,07% | 0,35 | -13,35% | 5,77% | 4,71% | 17% | 37,16% | 1,49 | -11,20% |
+| rsi4_reversion_asset_sma100 | REJEITADA | 0,053 | -14,19% | -0,31 | 1,25% | 0,13 | -7,32% | 1,49% | -0,58% | 50% | -6,77% | -0,36 | -12,88% |
+| Baseline Donchian 20/10 1d (portfólio) | referência | — | 465,13% | 1,58 | 124,87% | 1,64 | -30,80% | 50,87% | 119,07% | 67% | 184,67% | 1,93 | -36,74% |
+| Buy & Hold BTC | referência | — | 5,20% | 0,37 | 206,63% | 1,77 | -26,15% | — | — | — | — | — | — |
 
-Os gates são decididos no universo core de 4 pares (BTC, ETH, SOL, BNB). A validação cruzada em 8 pares (core + LINK, AVAX, ADA, XRP) é informativa e aparece para todas as aprovadas e o top 5.
+## Teste Cego (2025-01-01 em diante, candidatos congelados)
 
-O `research_score` combina Sharpe e retorno excedente no OOS, vantagem de drawdown, resultado sem SOL, stress de custos e walk-forward. Ele **não** usa o retorno do treino.
+| Estratégia | Status | 4p Ret. | 4p Sharpe | 4p Sortino | 4p Calmar | 4p DD | 4p DD dias | 4p Custos 2x | 4p Ex-SOL | 8p Ret. | 8p Sharpe | 8p DD |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dual_momentum_90_top1_btc_sma200 | REJEITADA | -18,45% | -0,09 | -0,12 | -0,21 | -45,88% | 492 | -22,74% | 7,33% | -46,30% | -0,30 | -65,96% |
+| risk_mom_20_20_top2_btc150_buf2_invvol | REJEITADA | 62,82% | 1,01 | 1,61 | 1,60 | -17,35% | 347 | 56,51% | 75,42% | 16,68% | 0,40 | -28,37% |
+| ema_50_200 | REJEITADA | -39,67% | -0,59 | -0,79 | -0,43 | -52,16% | 445 | -40,22% | -29,50% | -39,32% | -0,49 | -49,98% |
+| keltner_50_20_b25_btc_sma200 | REJEITADA | 22,29% | 0,56 | 0,85 | 0,91 | -11,75% | 334 | 20,71% | 42,10% | 2,94% | 0,18 | -23,15% |
+| keltner_50_20_b25_btc200_buf2 | REJEITADA | 15,62% | 0,44 | 0,66 | 0,64 | -11,75% | 340 | 14,13% | 32,96% | -0,07% | 0,12 | -23,15% |
+| keltner_20_14_b2_x0 | APROVADA | 0,19% | 0,09 | 0,12 | 0,00 | -22,16% | 518 | -1,98% | 5,56% | -6,08% | -0,11 | -21,10% |
+| squeeze_20_2_p35_invvol__evo_42_11 | APROVADA | -3,17% | -0,01 | -0,01 | -0,06 | -25,61% | 518 | -6,38% | -6,20% | -15,49% | -0,39 | -30,42% |
+| keltner_20_14_b2_x0__evo_42_7 | APROVADA | -2,23% | 0,01 | 0,01 | -0,05 | -24,27% | 518 | -4,35% | 1,73% | -9,64% | -0,24 | -22,28% |
+| squeeze_20_2_p35_invvol | APROVADA | -2,51% | 0,00 | 0,01 | -0,05 | -24,02% | 347 | -6,01% | -6,77% | -13,38% | -0,35 | -27,51% |
+| keltner_20_14_b2_x0__evo_42_13 | APROVADA | -0,16% | 0,07 | 0,10 | -0,00 | -20,50% | 518 | -2,61% | 1,96% | -4,94% | -0,09 | -18,71% |
+| keltner_20_14_b2_x0__evo_42_1 | APROVADA | -0,16% | 0,07 | 0,10 | -0,00 | -20,50% | 518 | -2,61% | 1,96% | -4,94% | -0,09 | -18,71% |
+| squeeze_20_2_p35_invvol__evo_42_5 | APROVADA | 0,28% | 0,08 | 0,13 | 0,01 | -20,86% | 347 | -3,38% | -3,13% | -5,55% | -0,14 | -23,10% |
+| keltner_20_14_b2_x0__evo_42_10 | APROVADA | 2,07% | 0,14 | 0,21 | 0,05 | -20,56% | 518 | -0,14% | 6,17% | -1,34% | 0,03 | -19,17% |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_12 | APROVADA | 11,24% | 0,36 | 0,54 | 0,34 | -16,20% | 365 | 9,58% | 17,26% | 2,27% | 0,16 | -21,43% |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_6 | APROVADA | 14,03% | 0,49 | 0,76 | 0,49 | -14,03% | 367 | 12,40% | 10,17% | -3,48% | -0,08 | -15,02% |
+| keltner_30_14_b15_asset_sma150_invvol | APROVADA | 10,94% | 0,37 | 0,55 | 0,33 | -16,26% | 365 | 9,10% | 15,26% | 4,18% | 0,20 | -19,54% |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_9 | APROVADA | 13,90% | 0,80 | 1,48 | 0,72 | -9,34% | 518 | 12,22% | 14,86% | 5,95% | 0,37 | -9,25% |
+| rsi14_reversion_btc_sma200 | APROVADA | -3,63% | -0,02 | -0,03 | -0,11 | -17,10% | 440 | -4,80% | -3,99% | 4,65% | 0,21 | -18,99% |
+| Baseline Donchian 20/10 1d (portfólio) | referência | -9,35% | -0,09 | -0,12 | -0,15 | -32,83% | 518 | -12,19% | -9,46% | -26,41% | -0,48 | -39,88% |
+| Buy & Hold BTC | referência | -47,41% | -0,47 | -0,65 | -0,42 | -65,44% | 447 | — | — | — | — | — |
 
-## Ranking
+## Walk-Forward com Nova Seleção por Janela
 
-| Estratégia | Status | Score | Treino ret. | Treino Sharpe | Treino DD | OOS ret. | OOS Sharpe | OOS DD | Ex-SOL OOS | Custos 2× OOS | WF % supera BTC | 8 pares OOS ret. | 8 pares OOS Sharpe | 8 pares OOS DD |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1 | APROVADA | 5,200 | 487,73% | 1,29 | -40,26% | 71,28% | 1,02 | -19,59% | 86,68% | 64,91% | 60% | -4,05% | 0,16 | -45,94% |
-| risk_mom_20_20_top2_btc150_buf2_invvol | APROVADA | 5,044 | 342,35% | 1,23 | -37,34% | 62,82% | 1,01 | -17,35% | 75,42% | 56,51% | 60% | 16,68% | 0,40 | -28,37% |
-| risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_4 | APROVADA | 4,843 | 553,46% | 1,43 | -43,24% | 48,84% | 0,90 | -19,36% | 72,26% | 42,99% | 60% | 21,13% | 0,47 | -22,39% |
-| risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_7 | REJEITADA | 4,572 | 261,32% | 1,15 | -38,67% | 56,34% | 0,94 | -19,95% | 61,26% | 50,42% | 60% | 12,58% | 0,34 | -29,41% |
-| dual_momentum_30_top2_asset_sma200_atr3__evo_42_6 | REJEITADA | 4,361 | 302,26% | 1,05 | -38,10% | 41,45% | 0,72 | -19,66% | 67,07% | 36,03% | 60% | 5,10% | 0,27 | -39,56% |
-| dual_momentum_20_top3_btc_sma100_invvol_tv70 | REJEITADA | 4,331 | 191,41% | 0,99 | -46,36% | 46,57% | 0,96 | -13,55% | 42,96% | 41,94% | 60% | — | — | — |
-| keltner_50_20_b25_btc_sma200__evo_42_5 | APROVADA | 3,828 | 147,14% | 0,99 | -23,18% | 22,20% | 0,59 | -11,16% | 41,76% | 20,33% | 60% | 6,72% | 0,26 | -19,68% |
-| keltner_50_20_b25_btc_sma200 | APROVADA | 3,823 | 174,65% | 1,02 | -25,74% | 22,29% | 0,56 | -11,75% | 42,10% | 20,71% | 60% | 2,94% | 0,18 | -23,15% |
-| dual_momentum_30_top2_asset_sma200_atr3__evo_42_12 | REJEITADA | 3,800 | 56,25% | 0,57 | -37,38% | 33,05% | 0,78 | -16,59% | 22,75% | 28,50% | 50% | — | — | — |
-| keltner_50_20_b25_btc_sma200__evo_42_2 | APROVADA | 3,756 | 173,42% | 1,03 | -25,74% | 21,02% | 0,54 | -11,75% | 40,10% | 19,46% | 60% | 2,40% | 0,17 | -23,15% |
-| risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_13 | REJEITADA | 3,725 | 338,49% | 1,28 | -41,39% | 26,51% | 0,67 | -13,09% | 22,54% | 21,44% | 60% | — | — | — |
-| keltner_50_20_b25_btc_sma200__evo_42_8 | APROVADA | 3,691 | 179,62% | 1,03 | -24,98% | 20,20% | 0,52 | -12,42% | 37,01% | 18,56% | 60% | 1,16% | 0,15 | -23,39% |
-| dual_momentum_30_top2_asset_sma200_atr3__evo_42_9 | APROVADA | 3,665 | 100,57% | 0,76 | -37,63% | 28,67% | 0,77 | -13,29% | 20,57% | 23,70% | 50% | 21,99% | 0,48 | -28,89% |
-| dual_momentum_30_top2_asset_sma200_atr3 | APROVADA | 3,654 | 105,75% | 0,76 | -34,33% | 29,50% | 0,70 | -16,59% | 19,01% | 24,50% | 50% | 3,55% | 0,22 | -32,85% |
-| ema_10_50_btc_sma200 | APROVADA | 3,625 | 187,61% | 1,01 | -33,25% | 28,86% | 0,61 | -16,85% | 45,18% | 26,99% | 60% | 5,41% | 0,24 | -25,60% |
-| keltner_50_20_b25_btc200_buf2 | APROVADA | 3,460 | 346,47% | 1,36 | -25,74% | 15,62% | 0,44 | -11,75% | 32,96% | 14,13% | 60% | -0,07% | 0,12 | -23,15% |
-| dual_momentum_30_top2 | REJEITADA | 3,405 | 4370,90% | 1,64 | -54,70% | 21,81% | 0,45 | -41,75% | 62,17% | 14,18% | 60% | — | — | — |
-| keltner_40_20_b2_x1_btc200_beat | REJEITADA | 3,374 | 136,44% | 1,00 | -30,84% | 19,02% | 0,53 | -11,81% | 40,19% | 17,30% | 60% | — | — | — |
-| ema_10_50_btc200_buf2_rs_fb | APROVADA | 3,261 | 260,79% | 1,16 | -36,09% | 19,58% | 0,49 | -14,87% | 29,99% | 15,93% | 60% | 4,51% | 0,22 | -18,28% |
-| squeeze_20_2_p25_btc_sma200_atr3 | REJEITADA | 3,249 | 84,09% | 0,95 | -12,90% | 11,86% | 0,49 | -8,94% | 5,69% | 9,86% | 50% | — | — | — |
-| keltner_50_20_b25_btc200_rs_fb | REJEITADA | 3,221 | 210,89% | 1,10 | -26,62% | 11,15% | 0,35 | -12,62% | 28,89% | 8,57% | 60% | — | — | — |
-| keltner_50_20_b25_btc_sma200__evo_42_14 | APROVADA | 3,152 | 466,47% | 1,24 | -42,28% | 10,48% | 0,34 | -16,99% | 29,24% | 8,81% | 60% | -4,11% | 0,04 | -24,52% |
-| risk_mom_30_30_top2_asset200_atr3 | APROVADA | 3,146 | 128,57% | 0,83 | -37,82% | 16,39% | 0,50 | -13,69% | 18,13% | 12,24% | 50% | -15,95% | -0,11 | -31,23% |
-| rsi2_reversion_asset_sma200 | REJEITADA | 3,020 | 16,46% | 0,35 | -15,28% | 8,79% | 0,41 | -8,20% | 13,87% | 4,51% | 50% | — | — | — |
-| keltner_30_14_b15_asset_sma150_invvol | APROVADA | 2,998 | 192,66% | 1,17 | -24,67% | 10,94% | 0,37 | -16,26% | 15,26% | 9,10% | 60% | 4,18% | 0,20 | -19,54% |
-| donchian_20_10_btc_sma200 | APROVADA | 2,917 | 125,56% | 0,88 | -27,91% | 11,04% | 0,36 | -14,86% | 11,07% | 8,78% | 60% | -6,51% | -0,03 | -24,66% |
-| dual_momentum_30_top2_asset_sma200_atr3__evo_42_3 | REJEITADA | 2,884 | 82,96% | 0,65 | -37,11% | 15,50% | 0,45 | -18,81% | 10,57% | 10,72% | 50% | — | — | — |
-| supertrend_20_4_asset_sma200 | REJEITADA | 2,783 | 92,53% | 0,71 | -38,64% | 9,83% | 0,33 | -13,56% | 24,29% | 8,50% | 60% | — | — | — |
-| dual_momentum_60_top2_invvol | REJEITADA | 2,750 | 199,64% | 0,75 | -58,51% | 18,83% | 0,42 | -38,64% | 43,38% | 13,86% | 50% | — | — | — |
-| donchian_30_10_btc100_atr25_invvol | REJEITADA | 2,749 | 146,98% | 1,20 | -22,70% | 7,51% | 0,34 | -14,94% | 5,70% | 5,12% | 50% | — | — | — |
-| squeeze_30_25_p40_asset_sma150 | REJEITADA | 2,666 | 63,57% | 0,74 | -23,45% | 1,86% | 0,14 | -11,02% | 20,24% | 0,20% | 60% | — | — | — |
-| ema_20_100_atr3_invvol | REJEITADA | 2,651 | 85,61% | 0,76 | -27,84% | 8,45% | 0,38 | -9,53% | 6,89% | 7,59% | 60% | — | — | — |
-| supertrend_14_35_btc_sma200 | APROVADA | 2,594 | 115,85% | 0,80 | -36,84% | 6,86% | 0,26 | -16,87% | 13,76% | 5,40% | 60% | -7,85% | -0,02 | -28,66% |
-| rsi3_reversion_btc_sma150_atr25 | REJEITADA | 2,546 | 25,56% | 0,50 | -14,60% | 3,81% | 0,21 | -15,62% | 18,38% | 0,41% | 50% | — | — | — |
-| keltner_20_14_b2_x0 | REJEITADA | 2,500 | 1312,88% | 1,88 | -22,03% | 0,19% | 0,09 | -22,16% | 5,56% | -1,98% | 60% | — | — | — |
-| supertrend_14_35_btc200_buf2_rs_beat | REJEITADA | 2,499 | 90,19% | 0,78 | -34,75% | 4,94% | 0,22 | -14,75% | 14,53% | 3,19% | 60% | — | — | — |
-| ema_20_100 | REJEITADA | 2,398 | 196,81% | 0,81 | -52,37% | 8,07% | 0,28 | -25,23% | 13,07% | 6,92% | 60% | — | — | — |
-| ema_12_60_asset_sma200_tv50 | REJEITADA | 2,377 | 115,58% | 0,89 | -29,89% | 4,63% | 0,22 | -12,61% | 18,98% | 3,27% | 60% | — | — | — |
-| ema_30_120_btc_sma200_atr3 | REJEITADA | 2,317 | 53,02% | 0,78 | -16,35% | 0,21% | 0,07 | -10,90% | -0,07% | -0,54% | 60% | — | — | — |
-| ema_20_80_btc_sma150_atr25 | REJEITADA | 2,267 | -2,32% | 0,02 | -20,05% | 6,04% | 0,33 | -7,56% | 0,73% | 5,00% | 50% | — | — | — |
-| squeeze_20_2_p35_invvol | REJEITADA | 2,263 | 161,36% | 1,09 | -25,38% | -2,51% | 0,00 | -24,02% | -6,77% | -6,01% | 50% | — | — | — |
-| donchian_20_10_btc_sma100_invvol | REJEITADA | 2,205 | 117,41% | 0,86 | -32,29% | 0,20% | 0,09 | -20,39% | 1,73% | -2,35% | 60% | — | — | — |
-| donchian_40_15_asset_sma150 | REJEITADA | 2,155 | 205,84% | 1,13 | -36,38% | -4,75% | -0,06 | -14,29% | 4,64% | -6,38% | 60% | — | — | — |
-| squeeze_20_2_p30 | REJEITADA | 2,123 | 178,99% | 1,16 | -33,45% | -4,36% | -0,05 | -26,53% | -6,20% | -7,53% | 50% | — | — | — |
-| supertrend_10_3 | REJEITADA | 2,071 | 1692,27% | 1,68 | -41,28% | -5,60% | 0,03 | -34,50% | -5,47% | -7,96% | 60% | — | — | — |
-| rsi14_reversion_btc_sma200 | REJEITADA | 1,994 | 29,81% | 0,74 | -8,15% | -3,63% | -0,02 | -17,10% | -3,99% | -4,80% | 50% | — | — | — |
-| donchian_100_40_btc_sma200 | REJEITADA | 1,964 | 95,04% | 0,76 | -28,39% | -5,62% | -0,03 | -19,45% | -2,17% | -6,48% | 60% | — | — | — |
-| keltner_40_20_b2_atr3 | REJEITADA | 1,958 | 315,24% | 1,17 | -27,89% | -1,68% | 0,04 | -26,56% | 1,19% | -3,59% | 50% | — | — | — |
-| donchian_55_20_invvol_tv60 | REJEITADA | 1,957 | 140,93% | 0,85 | -43,04% | -9,66% | -0,12 | -24,82% | 1,30% | -11,55% | 60% | — | — | — |
-| rsi4_reversion_asset_sma100 | REJEITADA | 1,913 | -13,12% | -0,18 | -21,27% | -1,50% | -0,04 | -12,24% | 9,23% | -3,77% | 50% | — | — | — |
-| supertrend_10_25_invvol_tv60 | REJEITADA | 1,913 | 491,56% | 1,38 | -40,83% | -2,84% | 0,08 | -33,39% | -2,17% | -6,34% | 60% | — | — | — |
-| donchian_55_20 | REJEITADA | 1,823 | 267,04% | 1,08 | -45,99% | -13,48% | -0,18 | -25,63% | 1,02% | -14,99% | 60% | — | — | — |
-| dual_momentum_45_top2_btc_sma200_atr3 | REJEITADA | 1,592 | 123,37% | 0,78 | -49,83% | -12,43% | -0,16 | -21,51% | -0,76% | -15,93% | 60% | — | — | — |
-| donchian_20_10 | REJEITADA | 1,583 | 1171,23% | 1,58 | -40,68% | -9,35% | -0,09 | -32,83% | -9,46% | -12,19% | 50% | — | — | — |
-| dual_momentum_90_top1_btc_sma200 | REJEITADA | 1,339 | 320,53% | 0,97 | -40,10% | -18,45% | -0,09 | -45,88% | 7,33% | -22,74% | 50% | — | — | — |
-| donchian_20_10_atr3 | REJEITADA | 1,297 | 1209,98% | 1,71 | -34,86% | -13,61% | -0,29 | -34,27% | -12,15% | -16,18% | 50% | — | — | — |
-| risk_mom_45_30_top2_btc200_rs_fb | REJEITADA | 1,102 | 261,90% | 1,10 | -49,56% | -19,42% | -0,41 | -23,67% | -11,37% | -22,97% | 60% | — | — | — |
-| ema_50_200 | REJEITADA | 0,174 | 505,13% | 1,30 | -54,35% | -39,67% | -0,59 | -52,16% | -29,50% | -40,22% | 60% | — | — | — |
-| Baseline Donchian 20/10 1d (portfólio) | referência | — | 1171,23% | 1,58 | -40,68% | -9,35% | -0,09 | -32,83% | -9,46% | -12,19% | 50% | -26,41% | -0,48 | -39,88% |
-| Buy & Hold BTC | referência | — | 223,04% | 0,78 | -76,63% | -47,35% | -0,47 | -65,44% | — | — | — | — | — | — |
+Janelas de 6 meses com seleção nos 12 meses anteriores (sem vazamento futuro): **retorno composto 35,34%** (BTC: 60,05%), Sharpe mediano **0,052**, janelas positivas **42,9%**, superou BTC em **42,9%**, pior drawdown **-13,21%**.
+
+| Janela teste | Seleção usada | Estratégia escolhida | Retorno teste | Sharpe teste | DD teste | BTC teste |
+|---|---|---|---:|---:|---:|---:|
+| 2023-07-01 a 2023-12-31 | 2022-07-01 a 2023-06-30 | rsi14_reversion_btc_sma200 | -2,10% | -0,865 | -3,64% | 38,55% |
+| 2024-01-01 a 2024-06-30 | 2023-01-01 a 2023-12-31 | squeeze_20_2_p35_invvol__evo_42_5 | 37,88% | 2,862 | -6,87% | 48,23% |
+| 2024-07-01 a 2024-12-31 | 2023-07-01 a 2024-06-30 | squeeze_20_2_p35_invvol__evo_42_5 | -0,42% | 0,052 | -11,34% | 48,85% |
+| 2025-01-01 a 2025-06-30 | 2024-01-01 a 2024-12-31 | squeeze_20_2_p35_invvol__evo_42_5 | -5,39% | -0,910 | -6,73% | 14,33% |
+| 2025-07-01 a 2025-12-31 | 2024-07-01 a 2025-06-30 | keltner_20_14_b2_x0__evo_42_10 | 0,50% | 0,148 | -13,21% | -18,32% |
+| 2026-01-01 a 2026-06-30 | 2025-01-01 a 2025-12-31 | keltner_30_14_b15_asset_sma150_invvol__evo_42_9 | -1,21% | -1,109 | -2,27% | -33,21% |
+| 2026-07-01 a 2026-12-27 | 2025-07-01 a 2026-06-30 | keltner_30_14_b15_asset_sma150_invvol__evo_42_9 | 7,19% | 1,370 | -2,40% | -16,06% |
 
 ## Aprovadas
 
-- **risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1** (score 5,200): Mutação local (sizing) de risk_mom_20_20_top2_btc150_buf2_invvol.
-- **risk_mom_20_20_top2_btc150_buf2_invvol** (score 5,044): Momentum curto ajustado ao risco com histerese no regime BTC e teto de vol 70%.
-- **risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_4** (score 4,843): Mutação local (regime_window) de risk_mom_20_20_top2_btc150_buf2_invvol.
-- **keltner_50_20_b25_btc_sma200__evo_42_5** (score 3,828): Mutação local (sizing) de keltner_50_20_b25_btc_sma200.
-- **keltner_50_20_b25_btc_sma200** (score 3,823): Keltner mais lento, só com BTC em alta estrutural.
-- **keltner_50_20_b25_btc_sma200__evo_42_2** (score 3,756): Mutação local (param) de keltner_50_20_b25_btc_sma200.
-- **keltner_50_20_b25_btc_sma200__evo_42_8** (score 3,691): Mutação local (param) de keltner_50_20_b25_btc_sma200.
-- **dual_momentum_30_top2_asset_sma200_atr3__evo_42_9** (score 3,665): Mutação local (atr) de dual_momentum_30_top2_asset_sma200_atr3.
-- **dual_momentum_30_top2_asset_sma200_atr3** (score 3,654): Momentum semanal com filtro por ativo e stop de 3 ATR.
-- **ema_10_50_btc_sma200** (score 3,625): Cruzamento rápido só a favor do regime de alta do BTC.
-- **keltner_50_20_b25_btc200_buf2** (score 3,460): Keltner lento com histerese de ±2% na SMA200 do BTC para evitar violinadas.
-- **ema_10_50_btc200_buf2_rs_fb** (score 3,261): Cruzamento EMA 10/50 com histerese na SMA200 do BTC e fallback de força relativa para o BTC.
-- **keltner_50_20_b25_btc_sma200__evo_42_14** (score 3,152): Mutação local (regime_filter) de keltner_50_20_b25_btc_sma200.
-- **risk_mom_30_30_top2_asset200_atr3** (score 3,146): Momentum semanal ajustado por volatilidade (30d/30d) com filtro SMA200 e stop 3 ATR.
-- **keltner_30_14_b15_asset_sma150_invvol** (score 2,998): Keltner sensível com filtro do próprio ativo e peso inverso à volatilidade.
-- **donchian_20_10_btc_sma200** (score 2,917): Rompimentos só funcionam quando o mercado (BTC) está em alta estrutural.
-- **supertrend_14_35_btc_sma200** (score 2,594): SuperTrend com banda mais larga, apenas em regime de alta do BTC.
+- **keltner_20_14_b2_x0** (score 5,433): Rompimento do canal de Keltner captura expansão de volatilidade a favor da tendência.
+- **squeeze_20_2_p35_invvol__evo_42_11** (score 5,266): Mutação local (sizing) de squeeze_20_2_p35_invvol.
+- **keltner_20_14_b2_x0__evo_42_7** (score 5,194): Mutação local (param) de keltner_20_14_b2_x0.
+- **squeeze_20_2_p35_invvol** (score 5,168): Squeeze com peso inverso à volatilidade para não concentrar risco em ativos voláteis.
+- **keltner_20_14_b2_x0__evo_42_13** (score 5,049): Mutação local (sizing) de keltner_20_14_b2_x0.
+- **keltner_20_14_b2_x0__evo_42_1** (score 5,049): Mutação local (sizing) de keltner_20_14_b2_x0.
+- **squeeze_20_2_p35_invvol__evo_42_5** (score 4,936): Mutação local (atr) de squeeze_20_2_p35_invvol.
+- **keltner_20_14_b2_x0__evo_42_10** (score 4,377): Mutação local (atr) de keltner_20_14_b2_x0.
+- **keltner_30_14_b15_asset_sma150_invvol__evo_42_12** (score 3,955): Mutação local (sizing) de keltner_30_14_b15_asset_sma150_invvol.
+- **keltner_30_14_b15_asset_sma150_invvol__evo_42_6** (score 3,748): Mutação local (atr) de keltner_30_14_b15_asset_sma150_invvol.
+- **keltner_30_14_b15_asset_sma150_invvol** (score 3,475): Keltner sensível com filtro do próprio ativo e peso inverso à volatilidade.
+- **keltner_30_14_b15_asset_sma150_invvol__evo_42_9** (score 2,753): Mutação local (atr) de keltner_30_14_b15_asset_sma150_invvol.
+- **rsi14_reversion_btc_sma200** (score 2,244): RSI14 < 35 em regime de alta do BTC, saída em RSI > 55.
 
-## Rejeitadas e motivos
+## Principais motivos de rejeição
 
-- **risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_7**: CAGR no treino sem SOL insuficiente: 6.25% <= 10.0%
-- **dual_momentum_30_top2_asset_sma200_atr3__evo_42_6**: drawdown do período completo profundo demais: -45.53% < -45.0%
-- **dual_momentum_20_top3_btc_sma100_invvol_tv70**: drawdown do período completo profundo demais: -46.36% < -45.0%; CAGR no treino sem SOL insuficiente: 8.51% <= 10.0%
-- **dual_momentum_30_top2_asset_sma200_atr3__evo_42_12**: Sharpe no treino baixo: 0.574 < 0.7; CAGR no treino sem SOL insuficiente: 3.93% <= 10.0%
-- **risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_13**: CAGR no treino sem SOL insuficiente: 8.89% <= 10.0%
-- **dual_momentum_30_top2**: drawdown do período completo profundo demais: -54.7% < -45.0%
-- **keltner_40_20_b2_x1_btc200_beat**: CAGR no treino sem SOL insuficiente: -1.14% <= 10.0%
-- **squeeze_20_2_p25_btc_sma200_atr3**: CAGR no treino sem SOL insuficiente: 3.96% <= 10.0%
-- **keltner_50_20_b25_btc200_rs_fb**: CAGR no treino sem SOL insuficiente: 9.37% <= 10.0%
-- **rsi2_reversion_asset_sma200**: Sharpe no treino baixo: 0.347 < 0.7; CAGR no treino sem SOL insuficiente: 3.63% <= 10.0%
-- **dual_momentum_30_top2_asset_sma200_atr3__evo_42_3**: Sharpe no treino baixo: 0.653 < 0.7
-- **supertrend_20_4_asset_sma200**: CAGR no treino sem SOL insuficiente: 0.03% <= 10.0%
-- **dual_momentum_60_top2_invvol**: drawdown do período completo profundo demais: -58.51% < -45.0%
-- **donchian_30_10_btc100_atr25_invvol**: CAGR no treino sem SOL insuficiente: 4.2% <= 10.0%
-- **squeeze_30_25_p40_asset_sma150**: CAGR no treino sem SOL insuficiente: 1.9% <= 10.0%
-- **ema_20_100_atr3_invvol**: CAGR no treino sem SOL insuficiente: -1.52% <= 10.0%
-- **rsi3_reversion_btc_sma150_atr25**: Sharpe no treino baixo: 0.5 < 0.7; CAGR no treino sem SOL insuficiente: 5.46% <= 10.0%
-- **keltner_20_14_b2_x0**: retorno no OOS com custos 2x não é positivo: -1.98% <= 0.0%
-- **supertrend_14_35_btc200_buf2_rs_beat**: CAGR no treino sem SOL insuficiente: -1.03% <= 10.0%
-- **ema_20_100**: drawdown do período completo profundo demais: -52.37% < -45.0%; CAGR no treino sem SOL insuficiente: 5.33% <= 10.0%
-- **ema_12_60_asset_sma200_tv50**: CAGR no treino sem SOL insuficiente: 1.65% <= 10.0%
-- **ema_30_120_btc_sma200_atr3**: CAGR no treino sem SOL insuficiente: 0.85% <= 10.0%; retorno no OOS com custos 2x não é positivo: -0.54% <= 0.0%; retorno no OOS sem SOL não é positivo: -0.07% <= 0.0%
-- **ema_20_80_btc_sma150_atr25**: Sharpe no treino baixo: 0.017 < 0.7; CAGR no treino sem SOL insuficiente: 2.13% <= 10.0%; CAGR do período completo com custos 2x não é positivo: -0.02%
-- **squeeze_20_2_p35_invvol**: retorno no OOS não é positivo: -2.51% <= 0.0%; retorno no OOS com custos 2x não é positivo: -6.01% <= 0.0%; retorno no OOS sem SOL não é positivo: -6.77% <= 0.0%
-- **donchian_20_10_btc_sma100_invvol**: retorno no OOS com custos 2x não é positivo: -2.35% <= 0.0%
-- **donchian_40_15_asset_sma150**: retorno no OOS não é positivo: -4.75% <= 0.0%; retorno no OOS com custos 2x não é positivo: -6.38% <= 0.0%
-- **squeeze_20_2_p30**: CAGR no treino sem SOL insuficiente: 6.73% <= 10.0%; retorno no OOS não é positivo: -4.36% <= 0.0%; retorno no OOS com custos 2x não é positivo: -7.53% <= 0.0%; retorno no OOS sem SOL não é positivo: -6.2% <= 0.0%
-- **supertrend_10_3**: retorno no OOS não é positivo: -5.6% <= 0.0%; retorno no OOS com custos 2x não é positivo: -7.96% <= 0.0%; retorno no OOS sem SOL não é positivo: -5.47% <= 0.0%
-- **rsi14_reversion_btc_sma200**: CAGR no treino sem SOL insuficiente: 4.5% <= 10.0%; retorno no OOS não é positivo: -3.63% <= 0.0%; retorno no OOS com custos 2x não é positivo: -4.8% <= 0.0%; retorno no OOS sem SOL não é positivo: -3.99% <= 0.0%
-- **donchian_100_40_btc_sma200**: retorno no OOS não é positivo: -5.62% <= 0.0%; retorno no OOS com custos 2x não é positivo: -6.48% <= 0.0%; retorno no OOS sem SOL não é positivo: -2.17% <= 0.0%
-- **keltner_40_20_b2_atr3**: retorno no OOS não é positivo: -1.68% <= 0.0%; retorno no OOS com custos 2x não é positivo: -3.59% <= 0.0%
-- **donchian_55_20_invvol_tv60**: CAGR no treino sem SOL insuficiente: 9.0% <= 10.0%; retorno no OOS não é positivo: -9.66% <= 0.0%; retorno no OOS com custos 2x não é positivo: -11.55% <= 0.0%
-- **rsi4_reversion_asset_sma100**: Sharpe no treino baixo: -0.183 < 0.7; CAGR no treino sem SOL insuficiente: -7.2% <= 10.0%; CAGR do período completo com custos 2x não é positivo: -3.57%; retorno no OOS não é positivo: -1.5% <= 0.0%; retorno no OOS com custos 2x não é positivo: -3.77% <= 0.0%
-- **supertrend_10_25_invvol_tv60**: drawdown do período completo profundo demais: -45.11% < -45.0%; retorno no OOS não é positivo: -2.84% <= 0.0%; retorno no OOS com custos 2x não é positivo: -6.34% <= 0.0%; retorno no OOS sem SOL não é positivo: -2.17% <= 0.0%
-- **donchian_55_20**: drawdown do período completo profundo demais: -45.99% < -45.0%; retorno no OOS não é positivo: -13.48% <= 0.0%; retorno no OOS com custos 2x não é positivo: -14.99% <= 0.0%
-- **dual_momentum_45_top2_btc_sma200_atr3**: drawdown do período completo profundo demais: -52.12% < -45.0%; CAGR no treino sem SOL insuficiente: 3.62% <= 10.0%; retorno no OOS não é positivo: -12.43% <= 0.0%; retorno no OOS com custos 2x não é positivo: -15.93% <= 0.0%; retorno no OOS sem SOL não é positivo: -0.76% <= 0.0%
-- **donchian_20_10**: retorno no OOS não é positivo: -9.35% <= 0.0%; retorno no OOS com custos 2x não é positivo: -12.19% <= 0.0%; retorno no OOS sem SOL não é positivo: -9.46% <= 0.0%
-- **dual_momentum_90_top1_btc_sma200**: drawdown do período completo profundo demais: -46.09% < -45.0%; retorno no OOS não é positivo: -18.45% <= 0.0%; retorno no OOS com custos 2x não é positivo: -22.74% <= 0.0%
-- **donchian_20_10_atr3**: retorno no OOS não é positivo: -13.61% <= 0.0%; retorno no OOS com custos 2x não é positivo: -16.18% <= 0.0%; retorno no OOS sem SOL não é positivo: -12.15% <= 0.0%
-- **risk_mom_45_30_top2_btc200_rs_fb**: drawdown do período completo profundo demais: -53.99% < -45.0%; CAGR no treino sem SOL insuficiente: 1.22% <= 10.0%; retorno no OOS não é positivo: -19.42% <= 0.0%; retorno no OOS com custos 2x não é positivo: -22.97% <= 0.0%; retorno no OOS sem SOL não é positivo: -11.37% <= 0.0%
-- **ema_50_200**: poucos trades no período completo: 21 < 25; drawdown do período completo profundo demais: -54.35% < -45.0%; retorno no OOS não é positivo: -39.67% <= 0.0%; retorno no OOS com custos 2x não é positivo: -40.22% <= 0.0%; retorno no OOS sem SOL não é positivo: -29.5% <= 0.0%
-
-### Motivos mais frequentes
-
-- CAGR no treino sem SOL insuficiente: 24
-- retorno no OOS com custos 2x não é positivo: 20
-- retorno no OOS não é positivo: 17
-- retorno no OOS sem SOL não é positivo: 12
-- drawdown do período completo profundo demais: 11
-- Sharpe no treino baixo: 6
-- CAGR do período completo com custos 2x não é positivo: 2
-- poucos trades no período completo: 1
+- CAGR no treino sem SOL insuficiente: 32
+- validação não supera Buy & Hold BTC em drawdown: 25
+- Sharpe no treino baixo: 22
+- drawdown no desenvolvimento profundo demais: 8
+- drawdown em 8 pares na validação profundo demais: 5
+- CAGR no desenvolvimento com custos 2x não é positivo: 2
+- poucos trades no desenvolvimento (2021-2024): 1
+- retorno na validação sem SOL não é positivo: 1
+- retorno na validação com custos 2x não é positivo: 1
+- universo 8 pares na validação não é positivo: 1
 
 ## Melhor spec para paper trading
 
-`research/best_spec.json` → **risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1** (APROVADA).
+`research/best_spec.json` -> **keltner_20_14_b2_x0** (APROVADA, aprovada em 4 e 8 pares na validação).
 
 ```bash
 python scripts/paper_trade.py --strategy research_best --once

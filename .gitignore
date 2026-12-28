@@ -23,3 +23,6 @@ paper_state/btc_pullback_15m.lock
 advisory/latest_radar.html
 advisory/latest_radar.json
 paper_state/reversal_v1.jsonl
+paper_state/*.lock
+.crypto_regime_cache/
+*.egg-info/

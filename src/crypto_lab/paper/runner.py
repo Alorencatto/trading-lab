@@ -1,6 +1,8 @@
 """Ciclo de paper trading: dados -> sinal da última vela fechada -> rebalanceamento idempotente."""
 from __future__ import annotations
 
+from crypto_lab.paper.lock import LockAlreadyHeldError, file_lock
+
 import logging
 import os
 from dataclasses import dataclass, field
@@ -28,6 +30,64 @@ STRATEGIES = {
 }
 
 WEIGHT_EPS = 1e-9
+
+MIN_SPOT_NOTIONAL_USDT = 5.0
+
+
+def filter_small_capital_weights(
+    targets: dict[str, float],
+    capital_usdt: float,
+    min_notional: float = MIN_SPOT_NOTIONAL_USDT,
+    buffer: float = 1.04,
+) -> tuple[dict[str, float], list[str]]:
+    """Evita carteira multiativo onde um peso fique abaixo do mínimo nocional da Binance (5 USDT).
+
+    Com capital pequeno (ex.: 15 USDT), se uma estratégia propõe 4 ativos a 25% (3,75 USDT cada),
+    mantém apenas os maiores pesos que cabem acima de `min_notional * buffer` (ex.: até 2 ativos
+    com 15 USDT) e redistribui o peso total ativo proporcionalmente entre eles. Se o capital total
+    não atingir o mínimo nem para 1 ativo, mantém 100% em caixa.
+    """
+    threshold = min_notional * buffer
+    out = {s: 0.0 for s in targets}
+    active = [(s, float(w)) for s, w in targets.items() if float(w) > WEIGHT_EPS]
+    if not active or capital_usdt <= 0:
+        return dict(targets), []
+
+    # Se todos os pesos ativos já atendem ao mínimo nocional, mantém intacto.
+    if all(w * capital_usdt >= threshold for _, w in active):
+        return dict(targets), []
+
+    warnings: list[str] = []
+    max_slots = int(capital_usdt // threshold)
+    if max_slots <= 0:
+        warnings.append(
+            f"Capital ({capital_usdt:.2f} USDT) abaixo do mínimo operacional ({threshold:.2f} USDT); mantendo 100% em caixa."
+        )
+        return out, warnings
+
+    total_active_weight = min(1.0, sum(w for _, w in active))
+    ranked = sorted(active, key=lambda kv: kv[1], reverse=True)
+    # Reduz número de ativos até que cada fatia fique >= threshold
+    chosen = ranked[:max_slots]
+    while chosen:
+        sum_w = sum(w for _, w in chosen)
+        scaled = [(s, total_active_weight * (w / sum_w)) for s, w in chosen]
+        if all(sw * capital_usdt >= threshold for _, sw in scaled):
+            for s, sw in scaled:
+                out[s] = sw
+            dropped = [s for s, _ in ranked[len(chosen):]]
+            if dropped:
+                warnings.append(
+                    f"Capital pequeno ({capital_usdt:.2f} USDT): carteira concentrada em {len(chosen)} ativo(s) "
+                    f"para respeitar mínimo de {min_notional:.2f} USDT (ignorados: {', '.join(dropped)})."
+                )
+            return out, warnings
+        chosen = chosen[:-1]
+
+    warnings.append(
+        f"Capital ({capital_usdt:.2f} USDT) insuficiente para alocar acima de {threshold:.2f} USDT; mantendo 100% em caixa."
+    )
+    return out, warnings
 LEDGER_VERSION = "2"  # Testnet: caixa/posições vêm do ledger da estratégia, não do saldo total da conta
 MIN_TRADE_USDT = 5.0  # ignora ajustes minúsculos no simulador local
 
@@ -362,6 +422,11 @@ class PaperTrader:
 
     # ------------------------------------------------------------------ cycle
     def run_cycle(self, data: dict[str, pd.DataFrame] | None = None, prices: dict[str, float] | None = None) -> CycleReport:
+        lock_path = self.store.path.with_suffix(".lock")
+        with file_lock(lock_path, blocking=False):
+            return self._run_cycle_locked(data=data, prices=prices)
+
+    def _run_cycle_locked(self, data: dict[str, pd.DataFrame] | None = None, prices: dict[str, float] | None = None) -> CycleReport:
         self.ensure_initialized()
         st = self.store
         if data is None:
@@ -408,6 +473,12 @@ class PaperTrader:
             st.add_event("kill_switch", msg)
             log.warning(msg)
 
+        targets, small_cap_warnings = filter_small_capital_weights(targets, equity)
+        for warn_msg in small_cap_warnings:
+            log.warning(warn_msg)
+            st.add_event("small_capital_filter", warn_msg)
+        rep.targets = targets
+        rep.signals = {s: ("COMPRADO" if targets[s] > WEIGHT_EPS else "CAIXA") for s in self.symbols}
         prev_targets = st.targets()
         changed = any(abs(targets[s] - prev_targets.get(s, 0.0)) > WEIGHT_EPS for s in self.symbols)
 

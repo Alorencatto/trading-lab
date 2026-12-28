@@ -215,23 +215,28 @@ def asset_position(df: pd.DataFrame, spec: StrategySpec, btc: pd.DataFrame | Non
         if not b:
             in_pos = False
             blocked = False
+            hh = np.nan
         else:
+            was_in_pos = in_pos
             if not in_pos and not blocked and (fresh_entry or prev_base):
                 # entra se o sinal está ligado, não estamos bloqueados e o regime permite
                 if regime[i]:
                     in_pos = True
-                    hh = high[i]
+                    hh = np.nan  # máximo do stop ATR inicia na vela de entrada (t+1)
             elif not in_pos and not blocked and regime[i]:
                 in_pos = True
-                hh = high[i]
+                hh = np.nan
             if in_pos:
-                hh = max(hh, high[i])
                 if not regime[i]:
                     in_pos = False
                     blocked = True
-                elif use_stop and not np.isnan(atr[i]) and close[i] < hh - spec.atr_stop_mult * atr[i]:
-                    in_pos = False
-                    blocked = True
+                    hh = np.nan
+                elif was_in_pos:
+                    hh = high[i] if np.isnan(hh) else max(hh, high[i])
+                    if use_stop and not np.isnan(atr[i]) and close[i] < hh - spec.atr_stop_mult * atr[i]:
+                        in_pos = False
+                        blocked = True
+                        hh = np.nan
         out[i] = 1.0 if in_pos else 0.0
         prev_base = b
     return pd.Series(out, index=df.index)
@@ -350,16 +355,18 @@ def generate_targets(spec: StrategySpec, data: dict[str, pd.DataFrame]) -> pd.Da
             hh = np.nan
             for i in range(len(idx)):
                 if not sel[i]:
-                    in_pos, blocked = False, False
+                    in_pos, blocked, hh = False, False, np.nan
                 else:
+                    was_in_pos = in_pos
                     if not in_pos and not blocked and regime[i]:
-                        in_pos, hh = True, high[i]
+                        in_pos, hh = True, np.nan  # máximo do stop ATR inicia na vela de entrada (t+1)
                     if in_pos:
-                        hh = max(hh, high[i])
                         if not regime[i]:
-                            in_pos, blocked = False, True
-                        elif atr is not None and not np.isnan(atr[i]) and close[i] < hh - spec.atr_stop_mult * atr[i]:
-                            in_pos, blocked = False, True
+                            in_pos, blocked, hh = False, True, np.nan
+                        elif was_in_pos:
+                            hh = high[i] if np.isnan(hh) else max(hh, high[i])
+                            if atr is not None and not np.isnan(atr[i]) and close[i] < hh - spec.atr_stop_mult * atr[i]:
+                                in_pos, blocked, hh = False, True, np.nan
                 out[i] = 1.0 if in_pos else 0.0
             states[s] = out
         slot = 1.0 / min(spec.params["top_k"], n_assets)

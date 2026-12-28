@@ -1,3 +1,5 @@
+> **[ARQUIVADO COMO EXPERIMENTO]** A versão V5 ficou atrás da V3 e da V4 no histórico completo (2021-07-20 a 2026-12-27: V5 +3,27% vs V3 +12,19% e V4 +11,32%) e ficou negativa com atraso às 08h UTC + custos 2x (-0,54%). O estudo é mantido aqui apenas como referência histórica de pesquisa.
+
 # V5 · combinação adaptativa de V3 e V4 20d
 
 Simulação local de 15 USDT. Cada recorte começa em caixa e aceita apenas sinais novos. A exposição inicial nunca supera 50%. A comparação inclui os mesmos lotes e mínimo de ordem em todos os modelos. As versões anteriores admitiam alvos já abertos no começo do período.

@@ -14,77 +14,149 @@
     {
       "symbol": "BTC/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2187,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
       "file": "data/BTCUSDT_1d.csv"
     },
     {
       "symbol": "ETH/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2187,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
       "file": "data/ETHUSDT_1d.csv"
     },
     {
       "symbol": "SOL/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2187,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
       "file": "data/SOLUSDT_1d.csv"
     },
     {
       "symbol": "BNB/USDT",
       "timeframe": "1d",
-      "rows": 2185,
+      "rows": 2187,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-25 00:00:00 UTC",
-      "last_close_utc": "2026-12-25 23:59:59.999000 ",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
       "file": "data/BNBUSDT_1d.csv"
+    },
+    {
+      "symbol": "LINK/USDT",
+      "timeframe": "1d",
+      "rows": 2187,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
+      "file": "data/LINKUSDT_1d.csv"
+    },
+    {
+      "symbol": "AVAX/USDT",
+      "timeframe": "1d",
+      "rows": 2187,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
+      "file": "data/AVAXUSDT_1d.csv"
+    },
+    {
+      "symbol": "ADA/USDT",
+      "timeframe": "1d",
+      "rows": 2187,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
+      "file": "data/ADAUSDT_1d.csv"
+    },
+    {
+      "symbol": "XRP/USDT",
+      "timeframe": "1d",
+      "rows": 2187,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 00:00:00 UTC",
+      "last_close_utc": "2026-12-27 23:59:59.999000 ",
+      "file": "data/XRPUSDT_1d.csv"
     },
     {
       "symbol": "BTC/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/BTCUSDT_4h.csv"
     },
     {
       "symbol": "ETH/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/ETHUSDT_4h.csv"
     },
     {
       "symbol": "SOL/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/SOLUSDT_4h.csv"
     },
     {
       "symbol": "BNB/USDT",
       "timeframe": "4h",
-      "rows": 13115,
+      "rows": 13118,
       "first_open_utc": "2021-01-01 00:00:00 UTC",
-      "last_open_utc": "2026-12-26 16:00:00 UTC",
-      "last_close_utc": "2026-12-26 19:59:59.999000 ",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
       "file": "data/BNBUSDT_4h.csv"
+    },
+    {
+      "symbol": "LINK/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/LINKUSDT_4h.csv"
+    },
+    {
+      "symbol": "AVAX/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/AVAXUSDT_4h.csv"
+    },
+    {
+      "symbol": "ADA/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/ADAUSDT_4h.csv"
+    },
+    {
+      "symbol": "XRP/USDT",
+      "timeframe": "4h",
+      "rows": 13118,
+      "first_open_utc": "2021-01-01 00:00:00 UTC",
+      "last_open_utc": "2026-12-27 04:00:00 UTC",
+      "last_close_utc": "2026-12-27 07:59:59.999000 ",
+      "file": "data/XRPUSDT_4h.csv"
     }
   ],
-  "ultimo_candle_comum_1d_abertura_utc": "2026-12-25 00:00 UTC",
+  "ultimo_candle_comum_1d_abertura_utc": "2026-12-27 00:00 UTC",
   "resultados": [
     {
       "periodo": "treino",
@@ -99,12 +171,41 @@
       "total_return_pct": 1171.23,
       "cagr_pct": 88.74,
       "sharpe": 1.577,
+      "sortino": 2.759,
+      "calmar": 2.181,
       "max_drawdown_pct": -40.68,
+      "max_drawdown_duration_bars": 772,
+      "max_drawdown_duration_days": 772.0,
       "profit_factor": 2.384,
       "win_rate_pct": 46.43,
+      "payoff": 2.751,
+      "expectancy_usdt": 1393.19,
+      "expectancy_pct": 16.316,
+      "turnover": 43.251,
+      "annual_turnover": 10.805,
       "trades": 84,
       "exposure_pct": 42.64,
-      "time_in_market_pct": 60.71
+      "time_in_market_pct": 60.71,
+      "regime_metrics": {
+        "bull": {
+          "bars": 767,
+          "pct_time": 52.5,
+          "return_pct": 362.27,
+          "sharpe": 1.685
+        },
+        "sideways": {
+          "bars": 69,
+          "pct_time": 4.72,
+          "return_pct": 5.75,
+          "sharpe": 0.906
+        },
+        "bear": {
+          "bars": 575,
+          "pct_time": 39.36,
+          "return_pct": -7.19,
+          "sharpe": -0.057
+        }
+      }
     },
     {
       "periodo": "treino",
@@ -119,12 +220,41 @@
       "total_return_pct": 84.45,
       "cagr_pct": 16.53,
       "sharpe": 0.583,
+      "sortino": 0.893,
+      "calmar": 0.305,
       "max_drawdown_pct": -54.25,
+      "max_drawdown_duration_bars": 860,
+      "max_drawdown_duration_days": 860.0,
       "profit_factor": 1.61,
       "win_rate_pct": 40.91,
+      "payoff": 2.325,
+      "expectancy_usdt": 382.62,
+      "expectancy_pct": 4.336,
+      "turnover": 42.967,
+      "annual_turnover": 10.734,
       "trades": 22,
       "exposure_pct": 46.75,
-      "time_in_market_pct": 46.75
+      "time_in_market_pct": 46.75,
+      "regime_metrics": {
+        "bull": {
+          "bars": 767,
+          "pct_time": 52.5,
+          "return_pct": 43.63,
+          "sharpe": 0.607
+        },
+        "sideways": {
+          "bars": 69,
+          "pct_time": 4.72,
+          "return_pct": -5.53,
+          "sharpe": -0.665
+        },
+        "bear": {
+          "bars": 575,
+          "pct_time": 39.36,
+          "return_pct": -4.59,
+          "sharpe": 0.029
+        }
+      }
     },
     {
       "periodo": "treino",
@@ -139,12 +269,41 @@
       "total_return_pct": 381.27,
       "cagr_pct": 48.07,
       "sharpe": 1.172,
+      "sortino": 1.704,
+      "calmar": 0.931,
       "max_drawdown_pct": -51.66,
+      "max_drawdown_duration_bars": 5031,
+      "max_drawdown_duration_days": 838.5,
       "profit_factor": 1.382,
       "win_rate_pct": 37.17,
+      "payoff": 2.336,
+      "expectancy_usdt": 78.22,
+      "expectancy_pct": 1.581,
+      "turnover": 245.981,
+      "annual_turnover": 61.453,
       "trades": 487,
       "exposure_pct": 40.46,
-      "time_in_market_pct": 65.14
+      "time_in_market_pct": 65.14,
+      "regime_metrics": {
+        "bull": {
+          "bars": 3935,
+          "pct_time": 44.89,
+          "return_pct": 565.2,
+          "sharpe": 2.405
+        },
+        "sideways": {
+          "bars": 1376,
+          "pct_time": 15.7,
+          "return_pct": 0.33,
+          "sharpe": 0.171
+        },
+        "bear": {
+          "bars": 3405,
+          "pct_time": 38.84,
+          "return_pct": -34.08,
+          "sharpe": -0.712
+        }
+      }
     },
     {
       "periodo": "treino",
@@ -159,12 +318,41 @@
       "total_return_pct": 77.61,
       "cagr_pct": 15.43,
       "sharpe": 0.579,
+      "sortino": 0.851,
+      "calmar": 0.286,
       "max_drawdown_pct": -54.03,
+      "max_drawdown_duration_bars": 6204,
+      "max_drawdown_duration_days": 1034.0,
       "profit_factor": 1.279,
       "win_rate_pct": 35.04,
+      "payoff": 2.37,
+      "expectancy_usdt": 66.33,
+      "expectancy_pct": 0.839,
+      "turnover": 233.825,
+      "annual_turnover": 58.416,
       "trades": 117,
       "exposure_pct": 39.12,
-      "time_in_market_pct": 39.12
+      "time_in_market_pct": 39.12,
+      "regime_metrics": {
+        "bull": {
+          "bars": 3935,
+          "pct_time": 44.89,
+          "return_pct": 242.03,
+          "sharpe": 1.749
+        },
+        "sideways": {
+          "bars": 1376,
+          "pct_time": 15.7,
+          "return_pct": -24.48,
+          "sharpe": -1.402
+        },
+        "bear": {
+          "bars": 3405,
+          "pct_time": 38.84,
+          "return_pct": -36.12,
+          "sharpe": -1.054
+        }
+      }
     },
     {
       "periodo": "treino",
@@ -179,12 +367,41 @@
       "total_return_pct": 34.16,
       "cagr_pct": 7.62,
       "sharpe": 0.931,
+      "sortino": 1.558,
+      "calmar": 1.236,
       "max_drawdown_pct": -6.16,
+      "max_drawdown_duration_bars": 441,
+      "max_drawdown_duration_days": 441.0,
       "profit_factor": 3.573,
       "win_rate_pct": 62.5,
+      "payoff": 2.144,
+      "expectancy_usdt": 213.15,
+      "expectancy_pct": 7.651,
+      "turnover": 8.03,
+      "annual_turnover": 2.006,
       "trades": 16,
       "exposure_pct": 2.84,
-      "time_in_market_pct": 9.38
+      "time_in_market_pct": 9.38,
+      "regime_metrics": {
+        "bull": {
+          "bars": 767,
+          "pct_time": 52.5,
+          "return_pct": 19.93,
+          "sharpe": 1.011
+        },
+        "sideways": {
+          "bars": 69,
+          "pct_time": 4.72,
+          "return_pct": 0.42,
+          "sharpe": 0.294
+        },
+        "bear": {
+          "bars": 575,
+          "pct_time": 39.36,
+          "return_pct": 11.39,
+          "sharpe": 0.945
+        }
+      }
     },
     {
       "periodo": "treino",
@@ -199,12 +416,41 @@
       "total_return_pct": 201.15,
       "cagr_pct": 31.71,
       "sharpe": 0.822,
+      "sortino": 1.274,
+      "calmar": 0.504,
       "max_drawdown_pct": -62.86,
+      "max_drawdown_duration_bars": 828,
+      "max_drawdown_duration_days": 828.0,
       "profit_factor": 1.41,
       "win_rate_pct": 46.97,
+      "payoff": 1.592,
+      "expectancy_usdt": 304.09,
+      "expectancy_pct": 5.89,
+      "turnover": 65.046,
+      "annual_turnover": 16.25,
       "trades": 66,
       "exposure_pct": 52.83,
-      "time_in_market_pct": 57.63
+      "time_in_market_pct": 57.63,
+      "regime_metrics": {
+        "bull": {
+          "bars": 767,
+          "pct_time": 52.5,
+          "return_pct": 234.84,
+          "sharpe": 1.281
+        },
+        "sideways": {
+          "bars": 69,
+          "pct_time": 4.72,
+          "return_pct": -19.96,
+          "sharpe": -1.931
+        },
+        "bear": {
+          "bars": 575,
+          "pct_time": 39.36,
+          "return_pct": 12.36,
+          "sharpe": 0.41
+        }
+      }
     },
     {
       "periodo": "treino",
@@ -219,12 +465,41 @@
       "total_return_pct": 223.04,
       "cagr_pct": 34.04,
       "sharpe": 0.782,
+      "sortino": 1.163,
+      "calmar": 0.444,
       "max_drawdown_pct": -76.63,
+      "max_drawdown_duration_bars": 846,
+      "max_drawdown_duration_days": 846.0,
       "profit_factor": null,
       "win_rate_pct": 100.0,
+      "payoff": null,
+      "expectancy_usdt": 22255.87,
+      "expectancy_pct": 222.559,
+      "turnover": 0.999,
+      "annual_turnover": 0.249,
       "trades": 1,
       "exposure_pct": 100.0,
-      "time_in_market_pct": 100.0
+      "time_in_market_pct": 100.0,
+      "regime_metrics": {
+        "bull": {
+          "bars": 767,
+          "pct_time": 52.5,
+          "return_pct": 140.53,
+          "sharpe": 1.03
+        },
+        "sideways": {
+          "bars": 69,
+          "pct_time": 4.72,
+          "return_pct": -21.65,
+          "sharpe": -2.257
+        },
+        "bear": {
+          "bars": 575,
+          "pct_time": 39.36,
+          "return_pct": -11.18,
+          "sharpe": 0.219
+        }
+      }
     },
     {
       "periodo": "validacao",
@@ -233,18 +508,47 @@
       "estrategia": "Trend Following Donchian 20/10 (1d, portfólio 4 pares)",
       "timeframe": "1d",
       "start": "2025-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 9065.37,
       "total_return_pct": -9.35,
-      "cagr_pct": -4.83,
+      "cagr_pct": -4.81,
       "sharpe": -0.088,
+      "sortino": -0.125,
+      "calmar": -0.147,
       "max_drawdown_pct": -32.83,
+      "max_drawdown_duration_bars": 518,
+      "max_drawdown_duration_days": 518.0,
       "profit_factor": 0.81,
       "win_rate_pct": 40.48,
+      "payoff": 1.191,
+      "expectancy_usdt": -22.25,
+      "expectancy_pct": -0.611,
+      "turnover": 21.217,
+      "annual_turnover": 10.667,
       "trades": 42,
-      "exposure_pct": 36.99,
-      "time_in_market_pct": 55.25
+      "exposure_pct": 36.89,
+      "time_in_market_pct": 55.1,
+      "regime_metrics": {
+        "bull": {
+          "bars": 336,
+          "pct_time": 46.28,
+          "return_pct": 7.51,
+          "sharpe": 0.411
+        },
+        "sideways": {
+          "bars": 34,
+          "pct_time": 4.68,
+          "return_pct": -0.52,
+          "sharpe": -0.134
+        },
+        "bear": {
+          "bars": 356,
+          "pct_time": 49.04,
+          "return_pct": -15.24,
+          "sharpe": -1.005
+        }
+      }
     },
     {
       "periodo": "validacao",
@@ -253,18 +557,47 @@
       "estrategia": "Trend Following Donchian 20/10 (1d, BTC)",
       "timeframe": "1d",
       "start": "2025-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 8997.82,
       "total_return_pct": -10.02,
-      "cagr_pct": -5.18,
+      "cagr_pct": -5.17,
       "sharpe": -0.119,
+      "sortino": -0.174,
+      "calmar": -0.135,
       "max_drawdown_pct": -38.33,
+      "max_drawdown_duration_bars": 523,
+      "max_drawdown_duration_days": 523.0,
       "profit_factor": 0.773,
       "win_rate_pct": 45.45,
+      "payoff": 0.928,
+      "expectancy_usdt": -91.11,
+      "expectancy_pct": -0.589,
+      "turnover": 21.984,
+      "annual_turnover": 11.052,
       "trades": 11,
-      "exposure_pct": 39.64,
-      "time_in_market_pct": 39.64
+      "exposure_pct": 39.53,
+      "time_in_market_pct": 39.53,
+      "regime_metrics": {
+        "bull": {
+          "bars": 336,
+          "pct_time": 46.28,
+          "return_pct": -11.37,
+          "sharpe": -0.369
+        },
+        "sideways": {
+          "bars": 34,
+          "pct_time": 4.68,
+          "return_pct": 2.07,
+          "sharpe": 0.934
+        },
+        "bear": {
+          "bars": 356,
+          "pct_time": 49.04,
+          "return_pct": -0.54,
+          "sharpe": 0.063
+        }
+      }
     },
     {
       "periodo": "validacao",
@@ -273,18 +606,47 @@
       "estrategia": "Trend Following Donchian 20/10 (4h, portfólio 4 pares)",
       "timeframe": "4h",
       "start": "2025-01-01 00:00 UTC",
-      "end": "2026-12-26 16:00 UTC",
+      "end": "2026-12-27 04:00 UTC",
       "initial_capital": 10000.0,
-      "final_equity": 6605.23,
-      "total_return_pct": -33.95,
-      "cagr_pct": -18.85,
-      "sharpe": -0.681,
+      "final_equity": 6628.74,
+      "total_return_pct": -33.71,
+      "cagr_pct": -18.69,
+      "sharpe": -0.673,
+      "sortino": -0.935,
+      "calmar": -0.414,
       "max_drawdown_pct": -45.2,
-      "profit_factor": 0.762,
+      "max_drawdown_duration_bars": 2675,
+      "max_drawdown_duration_days": 445.83,
+      "profit_factor": 0.764,
       "win_rate_pct": 31.62,
+      "payoff": 1.651,
+      "expectancy_usdt": -13.35,
+      "expectancy_pct": -0.527,
+      "turnover": 126.258,
+      "annual_turnover": 63.535,
       "trades": 253,
-      "exposure_pct": 35.32,
-      "time_in_market_pct": 55.05
+      "exposure_pct": 35.34,
+      "time_in_market_pct": 55.08,
+      "regime_metrics": {
+        "bull": {
+          "bars": 1401,
+          "pct_time": 32.19,
+          "return_pct": 12.77,
+          "sharpe": 0.729
+        },
+        "sideways": {
+          "bars": 1129,
+          "pct_time": 25.94,
+          "return_pct": -7.13,
+          "sharpe": -0.48
+        },
+        "bear": {
+          "bars": 1822,
+          "pct_time": 41.87,
+          "return_pct": -36.7,
+          "sharpe": -2.741
+        }
+      }
     },
     {
       "periodo": "validacao",
@@ -293,18 +655,47 @@
       "estrategia": "Trend Following Donchian 20/10 (4h, BTC)",
       "timeframe": "4h",
       "start": "2025-01-01 00:00 UTC",
-      "end": "2026-12-26 16:00 UTC",
+      "end": "2026-12-27 04:00 UTC",
       "initial_capital": 10000.0,
-      "final_equity": 5141.46,
-      "total_return_pct": -48.59,
-      "cagr_pct": -28.47,
-      "sharpe": -1.198,
+      "final_equity": 5152.5,
+      "total_return_pct": -48.48,
+      "cagr_pct": -28.37,
+      "sharpe": -1.193,
+      "sortino": -1.652,
+      "calmar": -0.51,
       "max_drawdown_pct": -55.6,
-      "profit_factor": 0.551,
+      "max_drawdown_duration_bars": 4239,
+      "max_drawdown_duration_days": 706.5,
+      "profit_factor": 0.552,
       "win_rate_pct": 32.31,
+      "payoff": 1.157,
+      "expectancy_usdt": -74.7,
+      "expectancy_pct": -0.934,
+      "turnover": 128.903,
+      "annual_turnover": 64.866,
       "trades": 65,
-      "exposure_pct": 36.05,
-      "time_in_market_pct": 36.05
+      "exposure_pct": 36.1,
+      "time_in_market_pct": 36.1,
+      "regime_metrics": {
+        "bull": {
+          "bars": 1401,
+          "pct_time": 32.19,
+          "return_pct": -10.3,
+          "sharpe": -0.418
+        },
+        "sideways": {
+          "bars": 1129,
+          "pct_time": 25.94,
+          "return_pct": -8.74,
+          "sharpe": -0.606
+        },
+        "bear": {
+          "bars": 1822,
+          "pct_time": 41.87,
+          "return_pct": -37.06,
+          "sharpe": -2.455
+        }
+      }
     },
     {
       "periodo": "validacao",
@@ -313,18 +704,47 @@
       "estrategia": "Mean Reversion filtrada por tendência (1d, portfólio 4 pares)",
       "timeframe": "1d",
       "start": "2025-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 8835.34,
       "total_return_pct": -11.65,
-      "cagr_pct": -6.05,
-      "sharpe": -0.613,
+      "cagr_pct": -6.04,
+      "sharpe": -0.612,
+      "sortino": -0.806,
+      "calmar": -0.304,
       "max_drawdown_pct": -19.86,
+      "max_drawdown_duration_bars": 440,
+      "max_drawdown_duration_days": 440.0,
       "profit_factor": 0.392,
       "win_rate_pct": 20.0,
+      "payoff": 1.568,
+      "expectancy_usdt": -116.47,
+      "expectancy_pct": -4.68,
+      "turnover": 4.962,
+      "annual_turnover": 2.495,
       "trades": 10,
-      "exposure_pct": 4.39,
-      "time_in_market_pct": 11.6
+      "exposure_pct": 4.38,
+      "time_in_market_pct": 11.57,
+      "regime_metrics": {
+        "bull": {
+          "bars": 336,
+          "pct_time": 46.28,
+          "return_pct": -3.05,
+          "sharpe": -0.226
+        },
+        "sideways": {
+          "bars": 34,
+          "pct_time": 4.68,
+          "return_pct": -3.89,
+          "sharpe": -2.001
+        },
+        "bear": {
+          "bars": 356,
+          "pct_time": 49.04,
+          "return_pct": -5.18,
+          "sharpe": -1.577
+        }
+      }
     },
     {
       "periodo": "validacao",
@@ -333,18 +753,47 @@
       "estrategia": "Rotação de Momentum Semanal (1d, top 2 de 4)",
       "timeframe": "1d",
       "start": "2025-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 6983.56,
       "total_return_pct": -30.16,
-      "cagr_pct": -16.56,
-      "sharpe": -0.355,
+      "cagr_pct": -16.51,
+      "sharpe": -0.354,
+      "sortino": -0.482,
+      "calmar": -0.339,
       "max_drawdown_pct": -48.75,
+      "max_drawdown_duration_bars": 445,
+      "max_drawdown_duration_days": 445.0,
       "profit_factor": 0.609,
       "win_rate_pct": 44.0,
+      "payoff": 0.776,
+      "expectancy_usdt": -120.66,
+      "expectancy_pct": -1.721,
+      "turnover": 25.127,
+      "annual_turnover": 12.633,
       "trades": 25,
-      "exposure_pct": 46.81,
-      "time_in_market_pct": 53.87
+      "exposure_pct": 46.68,
+      "time_in_market_pct": 53.72,
+      "regime_metrics": {
+        "bull": {
+          "bars": 336,
+          "pct_time": 46.28,
+          "return_pct": 5.74,
+          "sharpe": 0.362
+        },
+        "sideways": {
+          "bars": 34,
+          "pct_time": 4.68,
+          "return_pct": -11.04,
+          "sharpe": -3.362
+        },
+        "bear": {
+          "bars": 356,
+          "pct_time": 49.04,
+          "return_pct": -25.76,
+          "sharpe": -1.862
+        }
+      }
     },
     {
       "periodo": "validacao",
@@ -353,18 +802,47 @@
       "estrategia": "Buy & Hold BTC/USDT (1d)",
       "timeframe": "1d",
       "start": "2025-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
-      "final_equity": 5325.33,
-      "total_return_pct": -46.75,
-      "cagr_pct": -27.22,
-      "sharpe": -0.462,
+      "final_equity": 5258.65,
+      "total_return_pct": -47.41,
+      "cagr_pct": -27.61,
+      "sharpe": -0.475,
+      "sortino": -0.652,
+      "calmar": -0.422,
       "max_drawdown_pct": -65.44,
+      "max_drawdown_duration_bars": 447,
+      "max_drawdown_duration_days": 447.0,
       "profit_factor": 0.0,
       "win_rate_pct": 0.0,
+      "payoff": 0.0,
+      "expectancy_usdt": -4749.23,
+      "expectancy_pct": -47.492,
+      "turnover": 0.999,
+      "annual_turnover": 0.502,
       "trades": 1,
       "exposure_pct": 100.0,
-      "time_in_market_pct": 100.0
+      "time_in_market_pct": 100.0,
+      "regime_metrics": {
+        "bull": {
+          "bars": 336,
+          "pct_time": 46.28,
+          "return_pct": -5.71,
+          "sharpe": 0.032
+        },
+        "sideways": {
+          "bars": 34,
+          "pct_time": 4.68,
+          "return_pct": 2.19,
+          "sharpe": 0.715
+        },
+        "bear": {
+          "bars": 356,
+          "pct_time": 49.04,
+          "return_pct": -45.42,
+          "sharpe": -0.953
+        }
+      }
     },
     {
       "periodo": "completo",
@@ -373,18 +851,47 @@
       "estrategia": "Trend Following Donchian 20/10 (1d, portfólio 4 pares)",
       "timeframe": "1d",
       "start": "2021-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 115202.45,
       "total_return_pct": 1052.02,
-      "cagr_pct": 50.42,
+      "cagr_pct": 50.37,
       "sharpe": 1.196,
+      "sortino": 2.036,
+      "calmar": 1.238,
       "max_drawdown_pct": -40.68,
+      "max_drawdown_duration_bars": 772,
+      "max_drawdown_duration_days": 772.0,
       "profit_factor": 1.724,
       "win_rate_pct": 44.35,
+      "payoff": 2.163,
+      "expectancy_usdt": 848.41,
+      "expectancy_pct": 10.849,
+      "turnover": 63.959,
+      "annual_turnover": 10.674,
       "trades": 124,
-      "exposure_pct": 40.77,
-      "time_in_market_pct": 58.9
+      "exposure_pct": 40.73,
+      "time_in_market_pct": 58.85,
+      "regime_metrics": {
+        "bull": {
+          "bars": 1103,
+          "pct_time": 50.43,
+          "return_pct": 396.83,
+          "sharpe": 1.39
+        },
+        "sideways": {
+          "bars": 103,
+          "pct_time": 4.71,
+          "return_pct": 5.2,
+          "sharpe": 0.667
+        },
+        "bear": {
+          "bars": 931,
+          "pct_time": 42.57,
+          "return_pct": -21.33,
+          "sharpe": -0.311
+        }
+      }
     },
     {
       "periodo": "completo",
@@ -393,18 +900,47 @@
       "estrategia": "Trend Following Donchian 20/10 (1d, BTC)",
       "timeframe": "1d",
       "start": "2021-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 16621.59,
       "total_return_pct": 66.22,
-      "cagr_pct": 8.86,
-      "sharpe": 0.417,
+      "cagr_pct": 8.85,
+      "sharpe": 0.416,
+      "sortino": 0.633,
+      "calmar": 0.163,
       "max_drawdown_pct": -54.25,
+      "max_drawdown_duration_bars": 860,
+      "max_drawdown_duration_days": 860.0,
       "profit_factor": 1.301,
       "win_rate_pct": 40.62,
+      "payoff": 1.902,
+      "expectancy_usdt": 206.92,
+      "expectancy_pct": 2.843,
+      "turnover": 63.952,
+      "annual_turnover": 10.673,
       "trades": 32,
-      "exposure_pct": 44.39,
-      "time_in_market_pct": 44.39
+      "exposure_pct": 44.35,
+      "time_in_market_pct": 44.35,
+      "regime_metrics": {
+        "bull": {
+          "bars": 1103,
+          "pct_time": 50.43,
+          "return_pct": 27.49,
+          "sharpe": 0.4
+        },
+        "sideways": {
+          "bars": 103,
+          "pct_time": 4.71,
+          "return_pct": -3.57,
+          "sharpe": -0.225
+        },
+        "bear": {
+          "bars": 931,
+          "pct_time": 42.57,
+          "return_pct": -5.1,
+          "sharpe": 0.038
+        }
+      }
     },
     {
       "periodo": "completo",
@@ -413,18 +949,47 @@
       "estrategia": "Trend Following Donchian 20/10 (4h, portfólio 4 pares)",
       "timeframe": "4h",
       "start": "2021-01-01 00:00 UTC",
-      "end": "2026-12-26 16:00 UTC",
+      "end": "2026-12-27 04:00 UTC",
       "initial_capital": 10000.0,
-      "final_equity": 31788.14,
-      "total_return_pct": 217.88,
-      "cagr_pct": 21.3,
-      "sharpe": 0.714,
+      "final_equity": 31901.25,
+      "total_return_pct": 219.01,
+      "cagr_pct": 21.37,
+      "sharpe": 0.715,
+      "sortino": 1.032,
+      "calmar": 0.414,
       "max_drawdown_pct": -51.66,
+      "max_drawdown_duration_bars": 5031,
+      "max_drawdown_duration_days": 838.5,
       "profit_factor": 1.13,
       "win_rate_pct": 35.37,
+      "payoff": 2.066,
+      "expectancy_usdt": 29.63,
+      "expectancy_pct": 0.863,
+      "turnover": 371.73,
+      "annual_turnover": 62.059,
       "trades": 738,
-      "exposure_pct": 38.75,
-      "time_in_market_pct": 61.79
+      "exposure_pct": 38.76,
+      "time_in_market_pct": 61.8,
+      "regime_metrics": {
+        "bull": {
+          "bars": 5336,
+          "pct_time": 40.68,
+          "return_pct": 650.11,
+          "sharpe": 2.053
+        },
+        "sideways": {
+          "bars": 2505,
+          "pct_time": 19.1,
+          "return_pct": -6.82,
+          "sharpe": -0.082
+        },
+        "bear": {
+          "bars": 5227,
+          "pct_time": 39.85,
+          "return_pct": -58.28,
+          "sharpe": -1.197
+        }
+      }
     },
     {
       "periodo": "completo",
@@ -433,18 +998,47 @@
       "estrategia": "Trend Following Donchian 20/10 (4h, BTC)",
       "timeframe": "4h",
       "start": "2021-01-01 00:00 UTC",
-      "end": "2026-12-26 16:00 UTC",
+      "end": "2026-12-27 04:00 UTC",
       "initial_capital": 10000.0,
-      "final_equity": 9131.55,
-      "total_return_pct": -8.68,
-      "cagr_pct": -1.51,
-      "sharpe": 0.117,
+      "final_equity": 9151.14,
+      "total_return_pct": -8.49,
+      "cagr_pct": -1.47,
+      "sharpe": 0.118,
+      "sortino": 0.172,
+      "calmar": -0.026,
       "max_drawdown_pct": -55.6,
-      "profit_factor": 0.981,
+      "max_drawdown_duration_bars": 6204,
+      "max_drawdown_duration_days": 1034.0,
+      "profit_factor": 0.982,
       "win_rate_pct": 34.07,
+      "payoff": 1.9,
+      "expectancy_usdt": -4.74,
+      "expectancy_pct": 0.206,
+      "turnover": 362.727,
+      "annual_turnover": 60.556,
       "trades": 182,
-      "exposure_pct": 38.1,
-      "time_in_market_pct": 38.1
+      "exposure_pct": 38.12,
+      "time_in_market_pct": 38.12,
+      "regime_metrics": {
+        "bull": {
+          "bars": 5336,
+          "pct_time": 40.68,
+          "return_pct": 206.81,
+          "sharpe": 1.316
+        },
+        "sideways": {
+          "bars": 2505,
+          "pct_time": 19.1,
+          "return_pct": -31.08,
+          "sharpe": -1.073
+        },
+        "bear": {
+          "bars": 5227,
+          "pct_time": 39.85,
+          "return_pct": -59.8,
+          "sharpe": -1.502
+        }
+      }
     },
     {
       "periodo": "completo",
@@ -453,18 +1047,47 @@
       "estrategia": "Mean Reversion filtrada por tendência (1d, portfólio 4 pares)",
       "timeframe": "1d",
       "start": "2021-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 11871.34,
       "total_return_pct": 18.71,
-      "cagr_pct": 2.91,
-      "sharpe": 0.374,
+      "cagr_pct": 2.9,
+      "sharpe": 0.373,
+      "sortino": 0.561,
+      "calmar": 0.146,
       "max_drawdown_pct": -19.86,
+      "max_drawdown_duration_bars": 441,
+      "max_drawdown_duration_days": 441.0,
       "profit_factor": 1.48,
       "win_rate_pct": 44.0,
+      "payoff": 1.883,
+      "expectancy_usdt": 74.85,
+      "expectancy_pct": 3.063,
+      "turnover": 12.751,
+      "annual_turnover": 2.128,
       "trades": 25,
       "exposure_pct": 3.36,
-      "time_in_market_pct": 10.11
+      "time_in_market_pct": 10.11,
+      "regime_metrics": {
+        "bull": {
+          "bars": 1103,
+          "pct_time": 50.43,
+          "return_pct": 16.46,
+          "sharpe": 0.558
+        },
+        "sideways": {
+          "bars": 103,
+          "pct_time": 4.71,
+          "return_pct": -3.49,
+          "sharpe": -0.851
+        },
+        "bear": {
+          "bars": 931,
+          "pct_time": 42.57,
+          "return_pct": 5.62,
+          "sharpe": 0.372
+        }
+      }
     },
     {
       "periodo": "completo",
@@ -473,18 +1096,47 @@
       "estrategia": "Rotação de Momentum Semanal (1d, top 2 de 4)",
       "timeframe": "1d",
       "start": "2021-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
       "final_equity": 21053.88,
       "total_return_pct": 110.54,
-      "cagr_pct": 13.24,
+      "cagr_pct": 13.23,
       "sharpe": 0.503,
+      "sortino": 0.756,
+      "calmar": 0.21,
       "max_drawdown_pct": -62.86,
+      "max_drawdown_duration_bars": 1019,
+      "max_drawdown_duration_days": 1019.0,
       "profit_factor": 1.154,
       "win_rate_pct": 47.19,
+      "payoff": 1.292,
+      "expectancy_usdt": 124.2,
+      "expectancy_pct": 3.889,
+      "turnover": 89.174,
+      "annual_turnover": 14.883,
       "trades": 89,
-      "exposure_pct": 50.84,
-      "time_in_market_pct": 56.38
+      "exposure_pct": 50.79,
+      "time_in_market_pct": 56.33,
+      "regime_metrics": {
+        "bull": {
+          "bars": 1103,
+          "pct_time": 50.43,
+          "return_pct": 254.44,
+          "sharpe": 1.038
+        },
+        "sideways": {
+          "bars": 103,
+          "pct_time": 4.71,
+          "return_pct": -28.79,
+          "sharpe": -2.254
+        },
+        "bear": {
+          "bars": 931,
+          "pct_time": 42.57,
+          "return_pct": -16.58,
+          "sharpe": -0.198
+        }
+      }
     },
     {
       "periodo": "completo",
@@ -493,18 +1145,47 @@
       "estrategia": "Buy & Hold BTC/USDT (1d)",
       "timeframe": "1d",
       "start": "2021-01-01 00:00 UTC",
-      "end": "2026-12-25 00:00 UTC",
+      "end": "2026-12-27 00:00 UTC",
       "initial_capital": 10000.0,
-      "final_equity": 17228.94,
-      "total_return_pct": 72.29,
-      "cagr_pct": 9.51,
-      "sharpe": 0.445,
+      "final_equity": 17013.2,
+      "total_return_pct": 70.13,
+      "cagr_pct": 9.27,
+      "sharpe": 0.441,
+      "sortino": 0.645,
+      "calmar": 0.121,
       "max_drawdown_pct": -76.63,
+      "max_drawdown_duration_bars": 846,
+      "max_drawdown_duration_days": 846.0,
       "profit_factor": null,
       "win_rate_pct": 100.0,
+      "payoff": null,
+      "expectancy_usdt": 6987.69,
+      "expectancy_pct": 69.877,
+      "turnover": 0.999,
+      "annual_turnover": 0.167,
       "trades": 1,
       "exposure_pct": 100.0,
-      "time_in_market_pct": 100.0
+      "time_in_market_pct": 100.0,
+      "regime_metrics": {
+        "bull": {
+          "bars": 1103,
+          "pct_time": 50.43,
+          "return_pct": 127.14,
+          "sharpe": 0.786
+        },
+        "sideways": {
+          "bars": 103,
+          "pct_time": 4.71,
+          "return_pct": -19.94,
+          "sharpe": -1.326
+        },
+        "bear": {
+          "bars": 931,
+          "pct_time": 42.57,
+          "return_pct": -51.52,
+          "sharpe": -0.159
+        }
+      }
     }
   ]
 }

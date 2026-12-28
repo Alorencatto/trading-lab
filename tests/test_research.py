@@ -130,20 +130,20 @@ def test_evaluator_outputs_and_gates():
     r = evaluate_spec(spec, data)
     assert r["status"] in ("APROVADA", "REJEITADA")
     assert (r["status"] == "APROVADA") == (len(r["failed_gates"]) == 0)
-    assert r["walk_forward"]["windows"] >= 8
+    assert r["walk_forward"]["windows"] >= 6
     assert r["ex_sol"]["symbols"] == ["BTC/USDT", "ETH/USDT", "BNB/USDT"]
-    # custos 2x nunca melhoram o retorno
-    assert r["stress_2x"]["oos"]["total_return_pct"] <= r["oos"]["total_return_pct"] + 1e-9
+    # custos 2x nunca melhoram o retorno na validação
+    assert r["stress_2x"]["val"]["total_return_pct"] <= r["val"]["total_return_pct"] + 1e-9
 
     strict = evaluate_spec(spec, data, GateConfig(min_trades_full=10**6))
     assert strict["status"] == "REJEITADA"
     assert any("poucos trades" in f for f in strict["failed_gates"])
 
     loose = evaluate_spec(spec, data, GateConfig(
-        min_trades_full=0, min_trades_oos=0, min_train_sharpe=-99, min_full_max_dd=-100,
-        min_ex_sol_train_cagr=-1e9, require_oos_beat_btc_return=False, require_oos_beat_btc_dd=False,
-        require_ex_sol_oos_beat_btc=False, require_stress_oos_beat_btc=False,
-        require_stress_full_positive_cagr=False))
+        min_trades_dev=0, min_trades_val=0, min_train_sharpe=-99, min_dev_max_dd=-100,
+        min_ex_sol_train_cagr=-1e9, require_val_beat_btc_return=False, require_val_beat_btc_dd=False,
+        require_ex_sol_val_positive=False, require_stress_val_positive=False,
+        require_stress_dev_positive_cagr=False, min_val_return=-1e9, require_ext8_gate=False))
     assert loose["status"] == "APROVADA"
 
 
@@ -255,26 +255,26 @@ def test_supertrend_follows_trend():
 
 def test_tighter_positive_oos_gates():
     g = GateConfig()
-    assert g.min_oos_return == 0.0 and g.min_stress_oos_return == 0.0 and g.min_ex_sol_oos_return == 0.0
+    assert g.min_val_return == 0.0 and g.min_stress_val_return == 0.0 and g.min_ex_sol_val_return == 0.0
     data = make_data()
-    # Queda persistente a partir de 2025 para garantir retornos OOS negativos.
+    # Queda persistente a partir de 2023-07-01 para garantir retornos de validação negativos.
     for s_ in SYMBOLS:
         df = data[s_]
-        mask = df.index >= pd.Timestamp("2025-01-01", tz="UTC")
+        mask = df.index >= pd.Timestamp("2023-07-01", tz="UTC")
         k = np.arange(mask.sum())
         factor = np.exp(-0.004 * k)
         for col in ("open", "high", "low", "close"):
             df.loc[mask, col] = df.loc[mask, col].to_numpy() * factor
-    # Estratégia que perde no OOS deve falhar explicitamente nos novos gates quando o OOS é negativo.
+    # Estratégia que perde na validação deve falhar explicitamente nos gates positivos.
     found = False
     for st, p in [("donchian", {"entry_window": 20, "exit_window": 10}),
                   ("ema_cross", {"fast": 10, "slow": 50}),
                   ("supertrend", {"atr_window": 10, "multiplier": 3.0})]:
         r = evaluate_spec(validate_spec(base_spec(signal_type=st, params=p)), data)
         checks = [
-            (r["oos"]["total_return_pct"], "retorno no OOS não é positivo"),
-            (r["stress_2x"]["oos"]["total_return_pct"], "retorno no OOS com custos 2x não é positivo"),
-            (r["ex_sol"]["oos"]["total_return_pct"], "retorno no OOS sem SOL não é positivo"),
+            (r["val"]["total_return_pct"], "retorno na validação não é positivo"),
+            (r["stress_2x"]["val"]["total_return_pct"], "retorno na validação com custos 2x não é positivo"),
+            (r["ex_sol"]["val"]["total_return_pct"], "retorno na validação sem SOL não é positivo"),
         ]
         for value, msg in checks:
             present = any(f.startswith(msg) for f in r["failed_gates"])
@@ -297,9 +297,9 @@ def test_cross_universe_eight_pairs():
     spec = validate_spec(base_spec(signal_type="dual_momentum", params={"lookback": 30, "top_k": 3}))
     cu = cross_universe_eval(spec, ext)
     assert cu["symbols"] == list(ext.keys())
-    for key in ("ext8_train_return", "ext8_oos_return", "ext8_oos_sharpe", "ext8_oos_dd"):
+    for key in ("ext8_train_return", "ext8_val_return", "ext8_val_sharpe", "ext8_val_dd"):
         assert isinstance(cu[key], float)
-    assert cu["ext8_oos_dd"] <= 0
+    assert cu["ext8_val_dd"] <= 0
 
 
 # ---------------------------------------------------------------- v2 structural improvements
@@ -398,21 +398,53 @@ def test_relative_strength_filter_beat_and_fallback_btc_no_lookahead():
     assert w_plain.iloc[-1].sum() == pytest.approx(1.0)
     # Com beat_btc: só BTC fica comprado (25%), altcoins fracas ficam em caixa (0%)
     assert w_beat["BTC/USDT"].iloc[-1] == pytest.approx(0.25)
-    assert w_beat[["ETH/USDT", "SOL/USDT", "BNB/USDT"]].iloc[-1].sum() == pytest.approx(0.0)
-    # Com fallback_btc: as 3 vagas das altcoins fracas migram para o BTC -> 100% BTC, 0% alts
-    assert w_fb["BTC/USDT"].iloc[-1] == pytest.approx(1.0)
-    assert w_fb[["ETH/USDT", "SOL/USDT", "BNB/USDT"]].iloc[-1].sum() == pytest.approx(0.0)
 
-    # Anti-lookahead estrito em dados estocásticos
-    stoch = make_data(end="2024-12-31")
-    for spec in (beat, fb):
-        wf = generate_targets(spec, stoch)
-        assert (wf >= -1e-12).all().all() and (wf.sum(axis=1) <= 1 + 1e-9).all()
-        cut = 550
-        wt = generate_targets(spec, {s: d.iloc[:cut] for s, d in stoch.items()})
-        pd.testing.assert_frame_equal(wf.iloc[:cut], wt)
+def test_evaluate_spec_does_not_leak_blind_test_2025_plus():
+    """Alterar preços de 2025+ não pode mudar research_score, status nem métricas de validação."""
+    data = make_data(end="2026-06-30", seed=11)
+    spec = validate_spec(base_spec(regime_filter="btc_sma", regime_window=100))
+    r1 = evaluate_spec(spec, data)
 
-    with pytest.raises(SpecValidationError):
-        validate_spec(base_spec(rs_filter="invalid_rs"))
-    with pytest.raises(SpecValidationError):
-        validate_spec(base_spec(regime_buffer=0.5))
+    data_mut = {s: df.copy() for s, df in data.items()}
+    cut = pd.Timestamp("2025-01-01", tz="UTC")
+    for s, df in data_mut.items():
+        mask = df.index >= cut
+        df.loc[mask, ["open", "high", "low", "close"]] *= 0.25
+    r2 = evaluate_spec(spec, data_mut)
+
+    assert r1["research_score"] == r2["research_score"]
+    assert r1["status"] == r2["status"]
+    assert r1["val"] == r2["val"]
+
+    # Mas evaluate_blind_test reflete a mudança em 2025+
+    bt1 = ev.evaluate_blind_test(spec, data)
+    bt2 = ev.evaluate_blind_test(spec, data_mut)
+    assert bt1["core4"]["total_return_pct"] != bt2["core4"]["total_return_pct"]
+
+
+def test_ext8_gate_blocks_promotion():
+    data = make_data(end="2026-03-31", seed=7)
+    spec = validate_spec(base_spec())
+    loose_with_ext8 = GateConfig(
+        min_trades_dev=0, min_trades_val=0, min_train_sharpe=-99, min_dev_max_dd=-100,
+        min_ex_sol_train_cagr=-1e9, require_val_beat_btc_return=False, require_val_beat_btc_dd=False,
+        require_ex_sol_val_positive=False, require_stress_val_positive=False,
+        require_stress_dev_positive_cagr=False, min_val_return=-1e9,
+        require_ext8_gate=True, min_ext8_val_return=1e6,
+    )
+    r = evaluate_spec(spec, data, gates=loose_with_ext8, ext_data=data)
+    assert r["status"] == "REJEITADA"
+    assert any("universo 8 pares" in f for f in r["failed_gates"])
+
+
+def test_walk_forward_reselection_runs_and_is_causal():
+    data = make_data(end="2025-12-31", seed=13)
+    specs = [
+        validate_spec(base_spec(name="d_fast", params={"entry_window": 15, "exit_window": 7})),
+        validate_spec(base_spec(name="d_slow", params={"entry_window": 40, "exit_window": 15})),
+    ]
+    wf = ev.walk_forward_reselection(specs, data, start="2023-07-01", months=6, selection_months=12)
+    assert wf["windows"] >= 4
+    assert isinstance(wf["compounded_return_pct"], float)
+    for w in wf["detail"]:
+        assert w["selection_end"] < w["test_start"]

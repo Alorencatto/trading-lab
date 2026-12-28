@@ -18,6 +18,7 @@ from crypto_lab.paper.advisory import generate_advisory_briefing
 from crypto_lab.paper.broker import fetch_live_prices
 from crypto_lab.paper.radar import PRIMARY
 from crypto_lab.paper.reversal import BTC, LEDGER, record_paper
+from crypto_lab.paper.lock import LockAlreadyHeldError, file_lock
 from crypto_lab.paper.runner import STATE_DIR, PaperTrader, resolve_research_spec
 
 
@@ -26,6 +27,15 @@ def main():
         raise SystemExit(
             "Uso: .venv/bin/python scripts/daily_local.py (somente simulação local)"
         )
+    lock_path = STATE_DIR / "daily_local.lock"
+    try:
+        with file_lock(lock_path, blocking=False):
+            return _run_daily_locked()
+    except LockAlreadyHeldError as exc:
+        raise SystemExit(str(exc))
+
+
+def _run_daily_locked():
     os.environ["TELEGRAM_BOT_TOKEN"] = ""
     first = generate_advisory_briefing(
         mode_filter="local", user_capital_usdt=15, refresh=True

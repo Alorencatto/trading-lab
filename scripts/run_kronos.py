@@ -8,10 +8,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from crypto_lab.data import TIMEFRAMES, load_ohlcv, update_cache
-from crypto_lab.kronos import errors, forecast, load_predictor
+from crypto_lab.kronos import KRONOS_PAUSED, KRONOS_PAUSE_REASON, errors, forecast, load_predictor
 
 
 def main():
+    if KRONOS_PAUSED and "--force-paused" not in sys.argv:
+        print(f"[PAUSADO] {KRONOS_PAUSE_REASON}")
+        print("Use --force-paused apenas para experimentos offline de pesquisa (nunca como sinal de execução).")
+        return 0
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--symbol", default="BTC/USDT", help="par do cache local, ex.: ETH/USDT (padrão: BTC/USDT)"

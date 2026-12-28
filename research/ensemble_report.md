@@ -4,15 +4,16 @@ Pesos-alvo combinados = média ponderada dos pesos-alvo dos componentes, calcula
 
 | Estratégia | Gates core4 | Treino ret. | Treino Sharpe | Treino DD | OOS ret. | OOS Sharpe | OOS DD | Ex-SOL OOS | Custos 2× OOS | 8 pares OOS ret. | 8 pares OOS Sharpe | 8 pares OOS DD |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| ensemble_2way | APROVADA | 147,37% | 1,01 | -28,30% | 25,95% | 0,66 | -12,35% | 30,34% | 22,71% | 4,27% | 0,21 | -27,26% |
-| ensemble_3way | APROVADA | 164,41% | 1,05 | -29,22% | 27,20% | 0,66 | -13,14% | 34,98% | 24,39% | 5,26% | 0,23 | -26,20% |
-| ensemble_diversified | APROVADA | 267,12% | 1,23 | -31,66% | 40,75% | 0,81 | -14,06% | 55,98% | 37,63% | 5,34% | 0,23 | -27,61% |
-| keltner_50_20_b25_btc_sma200 | APROVADA | 174,65% | 1,02 | -25,74% | 22,29% | 0,56 | -11,75% | 42,10% | 20,71% | 2,94% | 0,18 | -23,15% |
-| dual_momentum_30_top2_asset_sma200_atr3 | APROVADA | 105,75% | 0,76 | -34,33% | 29,50% | 0,70 | -16,59% | 19,01% | 24,50% | 3,55% | 0,22 | -32,85% |
-| ema_10_50_btc_sma200 | APROVADA | 187,61% | 1,01 | -33,25% | 28,86% | 0,61 | -16,85% | 45,18% | 26,99% | 5,41% | 0,24 | -25,60% |
-| risk_mom_20_20_top2_btc150_buf2_invvol__evo_42_1 | APROVADA | 487,73% | 1,29 | -40,26% | 71,28% | 1,02 | -19,59% | 86,68% | 64,91% | -4,05% | 0,16 | -45,94% |
-| keltner_50_20_b25_btc_sma200__evo_42_5 | APROVADA | 147,14% | 0,99 | -23,18% | 22,20% | 0,59 | -11,16% | 41,76% | 20,33% | 6,72% | 0,26 | -19,68% |
-| Buy & Hold BTC | referência | 223,04% | 0,78 | -76,63% | -47,35% | -0,47 | -65,44% | — | — | — | — | — |
+| ensemble_2way | REJEITADA | 43,45% | 0,79 | -22,11% | 22,73% | 0,59 | -14,50% | 30,34% | 19,57% | 1,40% | 0,16 | -29,26% |
+| ensemble_3way | REJEITADA | 34,03% | 0,67 | -19,31% | 25,11% | 0,62 | -13,52% | 34,98% | 22,35% | 3,37% | 0,20 | -27,53% |
+| ensemble_diversified | APROVADA | 135,97% | 1,69 | -17,21% | -0,96% | 0,02 | -14,70% | -0,18% | -3,16% | -4,52% | -0,10 | -16,76% |
+| keltner_50_20_b25_btc_sma200 | REJEITADA | 7,93% | 0,25 | -19,50% | 22,29% | 0,56 | -11,75% | 42,10% | 20,71% | 2,94% | 0,18 | -23,15% |
+| dual_momentum_30_top2_asset_sma200_atr3 | REJEITADA | 79,83% | 0,98 | -34,24% | 22,90% | 0,57 | -19,66% | 19,01% | 18,16% | -2,48% | 0,13 | -36,76% |
+| ema_10_50_btc_sma200 | REJEITADA | 13,24% | 0,33 | -20,89% | 28,86% | 0,61 | -16,85% | 45,18% | 26,99% | 5,41% | 0,24 | -25,60% |
+| keltner_20_14_b2_x0 | APROVADA | 608,13% | 1,98 | -22,03% | 0,19% | 0,09 | -22,16% | 5,56% | -1,98% | -6,08% | -0,11 | -21,10% |
+| squeeze_20_2_p35_invvol__evo_42_11 | APROVADA | 49,17% | 0,79 | -27,26% | -3,17% | -0,01 | -25,61% | -6,20% | -6,38% | -15,49% | -0,39 | -30,42% |
+| rsi14_reversion_btc_sma200 | APROVADA | 15,81% | 0,69 | -8,15% | -3,63% | -0,02 | -17,10% | -3,99% | -4,80% | 4,65% | 0,21 | -18,99% |
+| Buy & Hold BTC | referência | 5,20% | 0,37 | -76,63% | -47,41% | -0,47 | -65,44% | — | — | — | — | — |
 
 Ensemble padrão salvo em `research/ensemble_spec.json`: **ensemble_diversified** (critério: maior Sharpe no OOS; desempate pelo drawdown OOS mais raso).
 

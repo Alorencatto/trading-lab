@@ -141,3 +141,100 @@ def test_indicators_use_only_past_bars():
     r = rsi_wilder(df["close"])
     assert r.iloc[:14].isna().all()
     assert (r.dropna() <= 100).all()
+
+
+def test_liquidate_at_end_records_closed_trade():
+    opens = [100, 100, 110, 120]
+    closes = [100, 105, 115, 130]
+    prices = make_prices(opens, closes)
+    idx = prices["BTC/USDT"].index
+    targets = pd.DataFrame({"BTC/USDT": [1, 1, 1, 1]}, index=idx, dtype=float)
+
+    res = run_backtest(
+        prices, targets, fee=0.001, slippage=0.0005, initial_capital=1000.0, liquidate_at_end=True
+    )
+    assert len(res.trades) == 1
+    tr = res.trades.iloc[0]
+    assert tr["status"] == "liquidated_at_end"
+    assert tr["entry_time"] == idx[1]
+    assert tr["exit_time"] == idx[3]
+    assert tr["exit_price"] == pytest.approx(130.0)
+    assert res.metrics["trades"] == 1
+    assert res.metrics["win_rate_pct"] == pytest.approx(100.0)
+    assert res.metrics["exposure_pct"] < 100.0  # última vela zerada após liquidação
+
+
+def test_1h_timeframe_supported():
+    from crypto_lab.engine import PERIODS_PER_YEAR
+
+    assert "1h" in PERIODS_PER_YEAR
+    assert PERIODS_PER_YEAR["1h"] == pytest.approx(365.0 * 24)
+    opens = [100 + i for i in range(48)]
+    prices = make_prices(opens, freq="1h")
+    idx = prices["BTC/USDT"].index
+    targets = pd.DataFrame({"BTC/USDT": [1.0] * 48}, index=idx)
+    res = run_backtest(prices, targets, timeframe="1h", fee=0.0, slippage=0.0)
+    assert res.metrics["total_return_pct"] > 0
+    assert "sortino" in res.metrics
+    assert "calmar" in res.metrics
+
+
+def test_extended_metrics_and_regimes():
+    n = 120
+    # 60 barras em alta, 30 em baixa, 30 em alta
+    closes = np.concatenate([
+        np.linspace(100, 160, 60),
+        np.linspace(158, 110, 30),
+        np.linspace(112, 170, 30),
+    ])
+    prices = make_prices(closes, closes)
+    idx = prices["BTC/USDT"].index
+    sig = np.zeros(n)
+    sig[10:55] = 1.0
+    sig[65:80] = 1.0
+    sig[95:115] = 1.0
+    targets = pd.DataFrame({"BTC/USDT": sig}, index=idx)
+    res = run_backtest(prices, targets, fee=0.001, slippage=0.0005, initial_capital=10_000.0)
+    m = res.metrics
+    for key in (
+        "sortino", "calmar", "max_drawdown_duration_bars", "max_drawdown_duration_days",
+        "turnover", "annual_turnover", "payoff", "expectancy_usdt", "expectancy_pct", "regime_metrics",
+    ):
+        assert key in m
+    assert m["max_drawdown_duration_bars"] > 0
+    assert m["turnover"] > 0
+    assert set(m["regime_metrics"].keys()) == {"bull", "sideways", "bear"}
+
+
+def test_atr_stop_starts_high_water_mark_on_entry_bar():
+    from crypto_lab.research.dsl import validate_spec
+    from crypto_lab.research.signals import asset_position
+
+    # Vela de sinal tem pavio extremo (high=200, close=110); a entrada só ocorre na abertura seguinte.
+    # O stop ATR não pode disparar na própria vela de sinal usando a máxima de 200.
+    n = 30
+    idx = pd.date_range("2024-01-01", periods=n, freq="1D", tz="UTC")
+    opens = np.full(n, 100.0)
+    highs = np.full(n, 102.0)
+    lows = np.full(n, 98.0)
+    closes = np.full(n, 100.0)
+    # Na vela 22, rompimento Donchian 20 com pavio gigante (high=200, close=105)
+    highs[22] = 200.0
+    closes[22] = 105.0
+    # Na vela 23 (entrada), abre a 105 e fecha a 106 (sem cair abaixo do stop relativo a high=107)
+    opens[23] = 105.0
+    highs[23] = 107.0
+    lows[23] = 104.0
+    closes[23] = 106.0
+    df = pd.DataFrame({"open": opens, "high": highs, "low": lows, "close": closes, "volume": 1.0}, index=idx)
+    spec = validate_spec({
+        "name": "test_atr_entry_bar",
+        "hypothesis": "stop atr inicia na vela de entrada",
+        "signal_type": "donchian",
+        "params": {"entry_window": 20, "exit_window": 10},
+        "atr_stop_mult": 1.5,
+        "atr_window": 5,
+    })
+    pos = asset_position(df, spec)
+    assert pos.iloc[22] == 1.0
+    assert pos.iloc[23] == 1.0
