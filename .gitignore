@@ -26,3 +26,6 @@ paper_state/reversal_v1.jsonl
 paper_state/*.lock
 .crypto_regime_cache/
 *.egg-info/
+paper_state/reversal_v3.jsonl
+paper_state/reversal_v4_20d.jsonl
+paper_state/daily_local_cron.log

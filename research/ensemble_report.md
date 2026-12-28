@@ -15,7 +15,7 @@ Pesos-alvo combinados = média ponderada dos pesos-alvo dos componentes, calcula
 | rsi14_reversion_btc_sma200 | APROVADA | 15,81% | 0,69 | -8,15% | -3,63% | -0,02 | -17,10% | -3,99% | -4,80% | 4,65% | 0,21 | -18,99% |
 | Buy & Hold BTC | referência | 5,20% | 0,37 | -76,63% | -47,41% | -0,47 | -65,44% | — | — | — | — | — |
 
-Ensemble padrão salvo em `research/ensemble_spec.json`: **ensemble_diversified** (critério: maior Sharpe no OOS; desempate pelo drawdown OOS mais raso).
+Ensemble padrão salvo em `research/ensemble_spec.json`: **ensemble_diversified** (critério: maior Sharpe na validação de 2023-07-01 a 2024-12-31 entre os aprovados nos gates; desempate pelo drawdown mais raso na validação).
 
 Paper trading: `python scripts/paper_trade.py --strategy ensemble --once`.
 

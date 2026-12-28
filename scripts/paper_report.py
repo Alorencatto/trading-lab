@@ -181,6 +181,14 @@ def print_detailed_reports(reports: list[StrategyAuditReport]) -> None:
             f"Desvio máx. preço vs abertura: {fmt_pct(r.max_abs_price_drift_pct, signed=False)}"
         )
 
+        if r.readiness:
+            rd = r.readiness
+            rd_label = "PRONTA PARA REVISÃO" if rd.get("ready_for_promotion_review") else "EM ACÚMULO"
+            print(
+                f"  Acúmulo paper:    {rd_label} | {rd.get('days_accumulated', 0)}/{rd.get('min_days_required', 60)} dias mínimos "
+                f"(meta 60 a 90) | atraso médio <= {rd.get('max_avg_delay_minutes', 10):.0f} min: "
+                f"{'OK' if rd.get('delay_ok') else 'PENDENTE'}"
+            )
         if r.checks_passed:
             passed_str = ", ".join(CHECK_LABEL.get(c, c) for c in r.checks_passed)
             print(f"  Checagens OK:     {passed_str}")
@@ -234,6 +242,7 @@ def save_outputs(reports: list[StrategyAuditReport], out_dir: Path, price_source
                 "total_fees_usdt": round(r.total_fees_usdt, 4),
                 "avg_delay_minutes": round(r.avg_delay_minutes, 2) if r.avg_delay_minutes is not None else None,
                 "max_delay_minutes": round(r.max_delay_minutes, 2) if r.max_delay_minutes is not None else None,
+                "ready_for_promotion_review": bool((r.readiness or {}).get("ready_for_promotion_review", False)),
                 "issues_count": len(r.issues),
             }
         )

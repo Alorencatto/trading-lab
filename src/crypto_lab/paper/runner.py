@@ -182,6 +182,7 @@ class CycleReport:
     kill_triggered_now: bool = False
     positions: dict[str, dict] = field(default_factory=dict)
     initial_capital: float = 0.0
+    delay_minutes: float | None = None
 
 
 def refresh_data(timeframe: str, data_dir: Path = DATA_DIR, symbols: list[str] | None = None) -> dict[str, pd.DataFrame]:
@@ -227,6 +228,7 @@ class PaperTrader:
         live=None,
         spec=None,
         universe: str = "core4",
+        ledger_tag: str | None = None,
     ):
         if universe not in PAPER_UNIVERSES:
             raise ValueError(f"universe deve ser um de {sorted(PAPER_UNIVERSES)}")
@@ -255,10 +257,14 @@ class PaperTrader:
         self.broker = live if mode in ("live", "live_dryrun") else testnet
         tag = None
         if spec is not None:
-            from crypto_lab.research.ensemble import EnsembleSpec
-            tag = "ensemble" if isinstance(spec, EnsembleSpec) else spec.slug
+            # Cada estratégia ou ensemble recebe ledger próprio pelo slug, evitando conflito entre versões de ensemble.
+            tag = spec.slug
         if universe != "core4":
             tag = f"{tag}_{universe}" if tag else universe
+        if ledger_tag:
+            clean_tag = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in str(ledger_tag).strip())
+            if clean_tag:
+                tag = f"{tag}_{clean_tag}" if tag else clean_tag
         self.store = PaperStore(db_path_for(mode, state_dir, tag))
         if mode == "testnet" and testnet is None:
             raise RuntimeError("Cliente Testnet não configurado.")
@@ -441,6 +447,8 @@ class PaperTrader:
             prices = self._prices()
         closes = {s: float(data[s].loc[candle, "close"]) for s in self.symbols}
 
+        candle_close_ts = candle + step
+        delay_min = max((pd.Timestamp.now(tz="UTC") - candle_close_ts).total_seconds() / 60.0, 0.0)
         rep = CycleReport(
             mode=self.mode,
             strategy=self.strategy,
@@ -450,6 +458,7 @@ class PaperTrader:
             prices=prices,
             closes=closes,
             initial_capital=st.get_float("initial_capital"),
+            delay_minutes=round(delay_min, 2),
         )
         rep.signals = {s: ("COMPRADO" if targets[s] > WEIGHT_EPS else "CAIXA") for s in self.symbols}
 
@@ -553,6 +562,11 @@ class PaperTrader:
         for s, q_buy in buys:
             q_buy *= scale
             if q_buy <= 0:
+                continue
+            if q_buy * prices[s] < MIN_SPOT_NOTIONAL_USDT:
+                rep.skipped.append(
+                    f"{s}: compra de {q_buy * prices[s]:.2f} USDT ignorada por ficar abaixo do mínimo de {MIN_SPOT_NOTIONAL_USDT:.2f} USDT"
+                )
                 continue
             self._execute(rep, s, "BUY", q_buy, prices[s], candle_key)
 

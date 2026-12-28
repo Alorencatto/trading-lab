@@ -165,6 +165,7 @@ def build_trader(args) -> PaperTrader:
         live=live,
         spec=spec,
         universe=args.universe,
+        ledger_tag=getattr(args, "tag", None),
     )
 
 
@@ -195,6 +196,8 @@ def main() -> int:
                         help="remove a parada de emergência (paper_state/LIVE_HALT)")
     parser.add_argument("--universe", choices=["core4", "ext8"], default="core4",
                         help="core4 = BTC/ETH/SOL/BNB (padrão); ext8 = + LINK/AVAX/ADA/XRP (banco separado)")
+    parser.add_argument("--tag", default=None,
+                        help="sufixo opcional para isolar o banco de paper (ex.: cap15 para simulação de 15 USDT)")
     parser.add_argument("--interval-minutes", type=float, default=60.0)
     parser.add_argument("--advisory", action="store_true",
                         help="MODO CONSULTIVO: não executa compras/vendas; gera dossiê Markdown detalhado para IA em advisory/")

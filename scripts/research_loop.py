@@ -136,6 +136,9 @@ def build_outputs(data, ext_data=None) -> None:
         cu = r.get("cross_universe") or {}
         val = r["val"]
         dev = r.get("dev", r["full"])
+        val_reg = val.get("regime_metrics") or {}
+        dev_reg = dev.get("regime_metrics") or {}
+        oos_reg = bt_c4.get("regime_metrics") or {}
         rows.append({
             "rank": rank,
             "name": r["name"],
@@ -178,6 +181,24 @@ def build_outputs(data, ext_data=None) -> None:
             "wf_pct_positive": r["walk_forward"]["pct_positive"],
             "wf_pct_beat_btc": r["walk_forward"]["pct_beat_btc"],
             "wf_worst_dd_pct": r["walk_forward"]["worst_dd_pct"],
+            "dev_bull_ret_pct": (dev_reg.get("bull") or {}).get("return_pct"),
+            "dev_bull_sharpe": (dev_reg.get("bull") or {}).get("sharpe"),
+            "dev_sideways_ret_pct": (dev_reg.get("sideways") or {}).get("return_pct"),
+            "dev_sideways_sharpe": (dev_reg.get("sideways") or {}).get("sharpe"),
+            "dev_bear_ret_pct": (dev_reg.get("bear") or {}).get("return_pct"),
+            "dev_bear_sharpe": (dev_reg.get("bear") or {}).get("sharpe"),
+            "val_bull_ret_pct": (val_reg.get("bull") or {}).get("return_pct"),
+            "val_bull_sharpe": (val_reg.get("bull") or {}).get("sharpe"),
+            "val_sideways_ret_pct": (val_reg.get("sideways") or {}).get("return_pct"),
+            "val_sideways_sharpe": (val_reg.get("sideways") or {}).get("sharpe"),
+            "val_bear_ret_pct": (val_reg.get("bear") or {}).get("return_pct"),
+            "val_bear_sharpe": (val_reg.get("bear") or {}).get("sharpe"),
+            "oos_bull_ret_pct": (oos_reg.get("bull") or {}).get("return_pct"),
+            "oos_bull_sharpe": (oos_reg.get("bull") or {}).get("sharpe"),
+            "oos_sideways_ret_pct": (oos_reg.get("sideways") or {}).get("return_pct"),
+            "oos_sideways_sharpe": (oos_reg.get("sideways") or {}).get("sharpe"),
+            "oos_bear_ret_pct": (oos_reg.get("bear") or {}).get("return_pct"),
+            "oos_bear_sharpe": (oos_reg.get("bear") or {}).get("sharpe"),
             "failed_gates": " | ".join(r["failed_gates"]),
         })
     pd.DataFrame(rows).to_csv(RESEARCH_DIR / "leaderboard.csv", index=False)
@@ -283,6 +304,42 @@ def write_report(records, approved, rejected, base, btc, best, blind_map, wf_res
         f"{fmt(kc4.get('sortino'))} | {fmt(kc4.get('calmar'))} | {fmt(kc4['max_drawdown_pct'])}% | "
         f"{fmt(kc4.get('max_drawdown_duration_days'), 0)} | — | — | — | — | — |"
     )
+
+    # Desempenho por regime (alta, lateral, baixa) para best_spec, família Keltner 30, aprovadas e referências
+    regime_candidates: list[tuple[str, str, dict, dict]] = []
+    seen_reg: set[str] = set()
+    for r in records:
+        nm = r["name"]
+        is_best = best is not None and nm == best["name"]
+        is_k30 = nm.startswith("keltner_30")
+        is_app = r["status"] == "APROVADA"
+        if (is_best or is_k30 or is_app) and nm not in seen_reg:
+            seen_reg.add(nm)
+            bt = blind_map.get(nm) or {}
+            regime_candidates.append((nm, r["status"], r.get("dev", r["full"]), bt.get("core4") or {}))
+    regime_candidates.append((base["name"], "referência", base.get("dev", base["full"]), base["blind_test"]["core4"]))
+    regime_candidates.append((btc["name"], "referência", btc.get("dev", btc["full"]), btc["blind_test"]["core4"]))
+
+    def _fmt_reg(metrics_dict: dict, reg_key: str) -> str:
+        rm = (metrics_dict.get("regime_metrics") or {}).get(reg_key)
+        if not rm or rm.get("bars", 0) == 0:
+            return "—"
+        return f"{fmt(rm['return_pct'])}% ({fmt(rm['sharpe'])})"
+
+    lines += [
+        "",
+        "## Desempenho por Regime (Alta, Lateral, Baixa)",
+        "",
+        "Regimes classificados pela relação fechamento(t-1) do BTC vs SMA200 com faixa de +/-2% (`bull` = alta, `sideways` = lateral, `bear` = baixa). Formato: `retorno% (Sharpe)`.",
+        "",
+        "| Estratégia | Status | Dev Alta | Dev Lateral | Dev Baixa | Teste Cego Alta | Teste Cego Lateral | Teste Cego Baixa |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for nm, st_lbl, dev_m, oos_m in regime_candidates:
+        lines.append(
+            f"| {nm} | {st_lbl} | {_fmt_reg(dev_m, 'bull')} | {_fmt_reg(dev_m, 'sideways')} | {_fmt_reg(dev_m, 'bear')} | "
+            f"{_fmt_reg(oos_m, 'bull')} | {_fmt_reg(oos_m, 'sideways')} | {_fmt_reg(oos_m, 'bear')} |"
+        )
 
     if wf_resel and wf_resel["windows"] > 0:
         lines += [

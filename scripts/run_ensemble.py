@@ -162,7 +162,7 @@ def main() -> None:
     df = pd.DataFrame(rows)
     df.to_csv(RESEARCH_DIR / "ensemble_summary.csv", index=False)
 
-    # Escolha do ensemble padrão: maior Sharpe no OOS entre os aprovados nos gates; desempate pelo DD OOS mais raso.
+    # Escolha do ensemble padrão: maior Sharpe na validação (2023-07-01 a 2024-12-31) entre os aprovados nos gates; desempate pelo DD mais raso na validação.
     def key(n):
         r = results[n]
         return (1 if r.get("status") == "APROVADA" else 0, r["val"]["sharpe"], r["val"]["max_drawdown_pct"])
@@ -187,7 +187,7 @@ def main() -> None:
             f"{pct('stress2x_oos_return_pct')} | {pct('ext8_oos_return_pct')} | {num('ext8_oos_sharpe')} | {pct('ext8_oos_dd_pct')} |"
         )
     lines += ["", f"Ensemble padrão salvo em `research/ensemble_spec.json`: **{best}** "
-              "(critério: maior Sharpe no OOS; desempate pelo drawdown OOS mais raso).", "",
+              "(critério: maior Sharpe na validação de 2023-07-01 a 2024-12-31 entre os aprovados nos gates; desempate pelo drawdown mais raso na validação).", "",
               "Paper trading: `python scripts/paper_trade.py --strategy ensemble --once`.", "",
               "Gráfico: `results/ensemble_vs_components.png`."]
     (RESEARCH_DIR / "ensemble_report.md").write_text("\n".join(lines) + "\n")

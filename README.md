@@ -141,17 +141,18 @@ Somente **velas fechadas** são gravadas; a vela ainda em formação é descarta
 
 ## Regras contra overfitting
 
-- **Treino (In-Sample):** 2021-01-01 a 2024-12-31 — usado para entender e ajustar.
-- **Validação (Out-of-Sample):** 2025-01-01 até a última vela fechada — os parâmetros
-  ficam **congelados**; este período só serve para confirmar ou descartar.
-- **Período completo:** 2021-01-01 até a última vela fechada.
+- **Treino:** 2021-01-01 a 2023-06-30 (2,5 anos; usado para desenvolver e ajustar).
+- **Validação:** 2023-07-01 a 2024-12-31 (1,5 ano; usada para gates, pontuação `research_score`, evolução e seleção do ensemble, incluindo gate no universo de 8 pares).
+- **Teste cego (Out-of-Sample):** 2025-01-01 até a última vela fechada. Os parâmetros ficam **congelados** e o teste cego é consultado apenas uma vez após o encerramento da seleção.
 - Os parâmetros dos baselines são os clássicos da literatura e **não foram otimizados**.
 - Uma estratégia só merece atenção se sobreviver fora da amostra, com número razoável
   de trades, e se for comparada ao **Buy & Hold de BTC** (retorno e, principalmente,
-  drawdown).
+  drawdown), com análise por regime (alta, lateral e baixa).
 - Desconfie de curvas perfeitas: quanto mais parâmetros ajustados, maior a chance de
-  a estratégia só funcionar no passado. Próximos passos recomendados: validação
-  *walk-forward* e depois *paper trading* por 30–60 dias.
+  a estratégia só funcionar no passado. Próximos passos obrigatórios: validação
+  *walk-forward* com nova seleção por janela e depois *paper trading* contínuo por **60 a 90 dias**,
+  com atraso médio abaixo de 10 minutos e auditoria OK (veja `docs/agendamento_paper.md`,
+  `docs/regra_promocao.md` e `docs/decisao_curtissimo_prazo.md`).
 
 ## Baselines
 

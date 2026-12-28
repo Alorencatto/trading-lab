@@ -100,6 +100,29 @@ Experimentos avaliados (únicos por nome): **58** · Aprovadas: **13** · Rejeit
 | Baseline Donchian 20/10 1d (portfólio) | referência | -9,35% | -0,09 | -0,12 | -0,15 | -32,83% | 518 | -12,19% | -9,46% | -26,41% | -0,48 | -39,88% |
 | Buy & Hold BTC | referência | -47,41% | -0,47 | -0,65 | -0,42 | -65,44% | 447 | — | — | — | — | — |
 
+## Desempenho por Regime (Alta, Lateral, Baixa)
+
+Regimes classificados pela relação fechamento(t-1) do BTC vs SMA200 com faixa de +/-2% (`bull` = alta, `sideways` = lateral, `bear` = baixa). Formato: `retorno% (Sharpe)`.
+
+| Estratégia | Status | Dev Alta | Dev Lateral | Dev Baixa | Teste Cego Alta | Teste Cego Lateral | Teste Cego Baixa |
+|---|---|---:|---:|---:|---:|---:|---:|
+| keltner_20_14_b2_x0 | APROVADA | 375,73% (2,00) | 10,64% (1,66) | 6,30% (0,34) | 5,51% (0,37) | 2,34% (1,97) | -7,21% (-2,62) |
+| squeeze_20_2_p35_invvol__evo_42_11 | APROVADA | 185,81% (1,87) | 11,34% (1,82) | -6,16% (-0,12) | 15,02% (0,82) | 1,03% (0,82) | -16,67% (-1,40) |
+| keltner_20_14_b2_x0__evo_42_7 | APROVADA | 359,08% (1,97) | 10,65% (1,67) | 4,84% (0,27) | 5,93% (0,39) | 2,34% (1,97) | -9,81% (-2,20) |
+| squeeze_20_2_p35_invvol | APROVADA | 149,22% (1,66) | 8,34% (1,46) | -3,20% (-0,02) | 14,42% (0,83) | 1,44% (1,09) | -16,01% (-1,39) |
+| keltner_20_14_b2_x0__evo_42_13 | APROVADA | 256,23% (1,77) | 6,97% (1,23) | 10,28% (0,52) | 4,89% (0,35) | 2,58% (2,05) | -7,21% (-2,62) |
+| keltner_20_14_b2_x0__evo_42_1 | APROVADA | 270,98% (1,99) | 7,05% (1,25) | 10,28% (0,52) | 4,89% (0,35) | 2,58% (2,05) | -7,21% (-2,62) |
+| squeeze_20_2_p35_invvol__evo_42_5 | APROVADA | 104,56% (1,67) | 11,27% (1,94) | 4,08% (0,23) | 13,00% (0,89) | 2,18% (1,68) | -13,15% (-1,16) |
+| keltner_20_14_b2_x0__evo_42_10 | APROVADA | 284,02% (1,98) | 10,69% (1,67) | 11,46% (0,57) | 7,49% (0,47) | 2,34% (1,97) | -7,21% (-2,62) |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_3 | REJEITADA | 76,94% (1,01) | -4,27% (-0,72) | -27,38% (-0,70) | — | — | — |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_12 | APROVADA | 175,30% (1,53) | 3,47% (0,71) | 18,11% (1,02) | 14,89% (0,65) | -0,94% (-0,66) | -2,25% (-1,12) |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_6 | APROVADA | 128,45% (1,46) | 4,26% (0,88) | 14,79% (0,97) | 14,66% (0,75) | 1,71% (1,89) | -2,22% (-1,10) |
+| keltner_30_14_b15_asset_sma150_invvol | APROVADA | 131,93% (1,38) | 2,21% (0,53) | 23,46% (1,30) | 14,36% (0,66) | -0,75% (-0,49) | -2,25% (-1,12) |
+| keltner_30_14_b15_asset_sma150_invvol__evo_42_9 | APROVADA | 67,63% (1,51) | 7,40% (1,67) | 17,89% (1,26) | 12,41% (1,11) | 1,71% (1,89) | -0,38% (-0,27) |
+| rsi14_reversion_btc_sma200 | APROVADA | 28,54% (1,00) | 1,07% (0,79) | -0,07% (-1,13) | -1,27% (0,07) | -2,14% (-3,57) | -0,25% (-1,64) |
+| Baseline Donchian 20/10 1d (portfólio) | referência | 362,27% (1,69) | 5,75% (0,91) | -7,19% (-0,06) | 7,51% (0,41) | -0,52% (-0,13) | -15,24% (-1,00) |
+| Buy & Hold BTC | referência | 140,53% (1,03) | -21,65% (-2,26) | -11,18% (0,22) | -5,71% (0,03) | 2,19% (0,71) | -45,42% (-0,95) |
+
 ## Walk-Forward com Nova Seleção por Janela
 
 Janelas de 6 meses com seleção nos 12 meses anteriores (sem vazamento futuro): **retorno composto 35,34%** (BTC: 60,05%), Sharpe mediano **0,052**, janelas positivas **42,9%**, superou BTC em **42,9%**, pior drawdown **-13,21%**.

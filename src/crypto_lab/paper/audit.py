@@ -10,13 +10,22 @@ import pandas as pd
 
 from crypto_lab.data import DATA_DIR, EXTENDED_SYMBOLS, SYMBOLS, load_ohlcv
 from crypto_lab.engine import FEE, SLIPPAGE, max_drawdown
-from crypto_lab.paper.runner import STATE_DIR, STRATEGIES, WEIGHT_EPS, resolve_research_spec
+from crypto_lab.paper.runner import (
+    STATE_DIR,
+    STRATEGIES,
+    WEIGHT_EPS,
+    filter_small_capital_weights,
+    resolve_research_spec,
+)
 
 CASH_TOL = 1e-3
 QTY_TOL = 1e-7
 WEIGHT_TOL = 1e-6
 DELAY_WARN_MINUTES = 60.0
 PRICE_DRIFT_WARN_PCT = 1.0
+PROMOTION_MIN_DAYS = 60
+PROMOTION_TARGET_MAX_DAYS = 90
+PROMOTION_MAX_AVG_DELAY_MINUTES = 10.0
 
 
 @dataclass
@@ -74,6 +83,7 @@ class StrategyAuditReport:
     issues: list[AuditIssue] = field(default_factory=list)
     positions_detail: list[dict] = field(default_factory=list)
     snapshots_curve: list[dict] = field(default_factory=list)
+    readiness: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -304,7 +314,9 @@ def simulate_shadow_window(
         else:
             exec_prices = {s: float(closes.loc[ts, s]) for s in symbols}
 
-        desired = {s: float(targets.loc[ts, s]) for s in symbols}
+        raw_desired = {s: float(targets.loc[ts, s]) for s in symbols}
+        equity_mark = cash + sum(qty[s] * exec_prices[s] for s in symbols)
+        desired, _ = filter_small_capital_weights(raw_desired, equity_mark)
         changed = any(abs(desired[s] - executed_target[s]) > 1e-12 for s in symbols)
         if changed:
             equity_open = cash + sum(qty[s] * exec_prices[s] for s in symbols)
@@ -668,17 +680,21 @@ def audit_db(
         prev_theo = {s: 0.0 for s in symbols}
         action_mismatches: list[str] = []
         missing_in_cache: list[str] = []
+        snap_eq_by_candle = {s["candle_open_utc"]: float(s["equity"]) for s in snapshots}
+        prev_eq_est = initial_capital
         for row, ts in zip(processed, proc_ts):
             if ts not in theo_targets.index:
                 missing_in_cache.append(row["candle_open_utc"])
                 continue
-            cur_theo = {s: float(theo_targets.loc[ts, s]) for s in symbols}
+            raw_theo = {s: float(theo_targets.loc[ts, s]) for s in symbols}
+            cur_theo, _ = filter_small_capital_weights(raw_theo, prev_eq_est)
             changed = any(abs(cur_theo[s] - prev_theo[s]) > WEIGHT_EPS for s in symbols)
             expected_action = "rebalance" if changed else "hold"
             if row["action"] != expected_action:
                 action_mismatches.append(f"{ts:%Y-%m-%d}: gravado={row['action']!r}, esperado={expected_action!r}")
             if changed:
                 prev_theo = cur_theo
+            prev_eq_est = snap_eq_by_candle.get(row["candle_open_utc"], prev_eq_est)
 
         if missing_in_cache:
             issues.append(
@@ -701,7 +717,8 @@ def audit_db(
 
         # 4) Pesos-alvo salvos vs. sinal teórico da última vela processada
         if tk in theo_targets.index:
-            expected_last = {s: float(theo_targets.loc[tk, s]) for s in symbols}
+            raw_last = {s: float(theo_targets.loc[tk, s]) for s in symbols}
+            expected_last, _ = filter_small_capital_weights(raw_last, equity)
             target_diffs = [
                 f"{s}: banco={stored_targets.get(s, 0.0) * 100:.2f}% vs backtest={expected_last[s] * 100:.2f}%"
                 for s in symbols
@@ -872,6 +889,36 @@ def audit_db(
         )
 
     status = _overall_status(issues)
+    continuity_ok = "continuidade_velas" in checks_passed
+    days_accumulated = int(len(processed)) if timeframe == "1d" else int(len(processed) // 6)
+    delay_ok = avg_delay is not None and avg_delay <= PROMOTION_MAX_AVG_DELAY_MINUTES
+    audit_ok = status == "OK"
+    pending_criteria: list[str] = []
+    if days_accumulated < PROMOTION_MIN_DAYS:
+        pending_criteria.append(
+            f"acumular histórico ({days_accumulated}/{PROMOTION_MIN_DAYS} dias mínimos; meta {PROMOTION_MIN_DAYS} a {PROMOTION_TARGET_MAX_DAYS} dias)"
+        )
+    if not continuity_ok:
+        pending_criteria.append("manter continuidade de velas sem lacunas")
+    if not delay_ok:
+        delay_txt = f"{avg_delay:.1f} min" if avg_delay is not None else "indisponível"
+        pending_criteria.append(
+            f"reduzir atraso médio para <= {PROMOTION_MAX_AVG_DELAY_MINUTES:.0f} min (atual: {delay_txt})"
+        )
+    if not audit_ok:
+        pending_criteria.append(f"auditoria sem falhas ou avisos (status atual: {status})")
+    readiness = {
+        "days_accumulated": days_accumulated,
+        "min_days_required": PROMOTION_MIN_DAYS,
+        "target_days_max": PROMOTION_TARGET_MAX_DAYS,
+        "avg_delay_minutes": round(avg_delay, 2) if avg_delay is not None else None,
+        "max_avg_delay_minutes": PROMOTION_MAX_AVG_DELAY_MINUTES,
+        "continuity_ok": continuity_ok,
+        "delay_ok": delay_ok,
+        "audit_ok": audit_ok,
+        "ready_for_promotion_review": len(pending_criteria) == 0,
+        "pending_criteria": pending_criteria,
+    }
     return StrategyAuditReport(
         db_path=str(db_path),
         db_name=db_path.name,
@@ -916,6 +963,7 @@ def audit_db(
         issues=issues,
         positions_detail=positions_detail,
         snapshots_curve=snapshots_curve,
+        readiness=readiness,
     )
 
 

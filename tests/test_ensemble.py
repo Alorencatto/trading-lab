@@ -184,7 +184,7 @@ def test_paper_ensemble_idempotent(tmp_path, monkeypatch):
     monkeypatch.setattr(runner_mod, "fetch_live_prices", lambda symbols: {s: prices[s] for s in symbols})
     e = ens()
     t = PaperTrader(mode="local", state_dir=tmp_path, spec=e)
-    assert t.store.path.name == "paper_trading_ensemble.db"
+    assert t.store.path.name == "paper_trading_e.db"
     r1 = t.run_cycle(data=data, prices=prices)
     n = t.store.order_count()
     r2 = t.run_cycle(data=data, prices=prices)
