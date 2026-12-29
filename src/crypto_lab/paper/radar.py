@@ -34,11 +34,19 @@ def net_return(entry, exit_price, multiplier=1):
 
 
 def stats(values):
-    values = np.asarray(values, dtype=float)
+    # Células sem evento (NaN) não são observações. No pandas 3, DataFrame.stack()
+    # mantém os NaN, e contá-los inflava n e tornava a mediana NaN.
+    values = np.asarray(values, dtype=float).ravel()
+    values = values[np.isfinite(values)]
     if not len(values):
-        return {"n": 0, "positive_pct": None, "median_pct": None}
+        return {
+            "n": 0,
+            "positive_pct": None,
+            "median_pct": None,
+            "label": "amostra insuficiente",
+        }
     return {
-        "n": len(values),
+        "n": int(len(values)),
         "positive_pct": float(100 * (values > 0).mean()),
         "median_pct": float(np.median(values)),
     }
@@ -224,7 +232,7 @@ def number(x, digits=2):
 
 def sample_text(sample):
     if not sample["n"]:
-        return "Sem eventos concluídos"
+        return "Sem eventos concluídos (amostra insuficiente)"
     return (
         f"{sample['n']} casos · {number(sample['positive_pct'], 1)}% positivos"
         f" · mediana {number(sample['median_pct'])}%"
@@ -578,7 +586,11 @@ def sections(r):
 
 
 def radar_markdown(r):
-    from crypto_lab.paper.decisions import decision_sheet_markdown
+    from crypto_lab.paper.decisions import (
+        _position_text,
+        _rule_target_text,
+        decision_sheet_markdown,
+    )
 
     lines = []
     if "decision_sheet" in r:
@@ -594,6 +606,34 @@ def radar_markdown(r):
             f"Entre os quatro pares principais, {a['above200']}/4 acima da SMA200, "
             f"{a['above50']}/4 acima da SMA50 e {a['positive20']}/4 positivos em 20 dias."
         )
+    sheet = r.get("decision_sheet")
+    if sheet:
+        lines.append("")
+        lines.append("### Resumo das carteiras")
+        lines.append("")
+        lines.append("| Carteira | Alvo da regra | Posição simulada | Estado | Dias prospectivos |")
+        lines.append("| --- | --- | --- | --- | --- |")
+        for p in sheet["portfolios"]:
+            status = p.get("status", "")
+            if p.get("present") and p.get("audit"):
+                status = f"{status} · auditoria {p['audit']}"
+            days = str(p.get("prospective_days", 0)) if p.get("present") else "ausente"
+            lines.append(
+                f"| {p['name']} | {_rule_target_text(p)} | {_position_text(p)} | {status} | {days} |"
+            )
+        if sheet.get("triggers"):
+            lines.append("")
+            lines.append("### Gatilhos do próximo fechamento")
+            lines.append("")
+            for t in sheet["triggers"]:
+                dist = (
+                    f", distância {number(t['distance_pct'])}%"
+                    if t.get("distance_pct") is not None
+                    else ""
+                )
+                lines.append(f"- {t['trigger']}: nível {number(t['level'])} USDT{dist}")
+        lines.append("")
+        lines.append("Detalhes do radar abaixo.")
     for title, notes, headers, rows in sections(r):
         lines.extend(["", "### " + title, ""] + ["- " + n for n in notes])
         if headers:
@@ -638,7 +678,8 @@ def trend_chart(a):
     )
 
 
-def render_html(r):
+def _legacy_parts(r):
+    """Conteúdo completo do radar anterior, preservado para as seções recolhidas."""
     body = []
     if "market" in r:
         a = r["market"]
@@ -651,11 +692,8 @@ def render_html(r):
                 f'<div class="metric">{label}<b>{a[key]}/4</b><meter max="4" value="{a[key]}"></meter></div>'
             )
     parts = []
-    if "decision_sheet" in r:
-        from crypto_lab.paper.decisions import decision_sheet_html
-
-        parts.append(decision_sheet_html(r["decision_sheet"]))
-    parts.append("<aside>" + "".join(body) + "</aside>")
+    if body:
+        parts.append("<aside>" + "".join(body) + "</aside>")
     chart = trend_chart(r["market"]) if "market" in r else ""
     if chart and "btc_risk" not in r:
         parts.append(chart)
@@ -691,6 +729,32 @@ def render_html(r):
                 for label, link in r["btc_risk"]["reports"]
             )
         parts.append("</section>")
+    return parts
+
+
+def render_html(r):
+    from crypto_lab.paper.decisions import (
+        decision_sheet_html,
+        health_strip_html,
+        panel_header_html,
+        portfolios_table_html,
+        triggers_html,
+    )
+
+    parts = [panel_header_html(r)]
+    if "decision_sheet" in r:
+        parts.append(decision_sheet_html(r["decision_sheet"]))
+        parts.append(health_strip_html(r))
+        parts.append(portfolios_table_html(r))
+        parts.append(triggers_html(r))
+    legacy = _legacy_parts(r)
+    if legacy:
+        parts.append(
+            '<details class="legacy" id="detalhes"><summary>Detalhes completos do radar '
+            "(modelos, gráficos, estudos e alertas)</summary>"
+            + "".join(legacy)
+            + "</details>"
+        )
     streak = r.get("study", {}).get("cash_days", 0)
     caption = (
         f" · {streak} dias consecutivos com alvo em caixa na simulação histórica"
@@ -702,20 +766,38 @@ def render_html(r):
 <style>
 *{{box-sizing:border-box}}body{{margin:auto;max-width:1100px;padding:4vw 3vw;background:#0a141d;color:#eff6fa;font:15px/1.5 system-ui}}
 header,aside{{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}}header,small,a{{color:#77dfca}}
-h1{{font-size:clamp(28px,5vw,50px);margin:14px 0;letter-spacing:-.04em}}h2{{font-size:20px;margin:0 0 12px}}
+h1{{font-size:clamp(26px,4vw,40px);margin:8px 0;letter-spacing:-.03em}}h2{{font-size:20px;margin:0 0 12px}}
 section,.metric{{background:#12212e;border:1px solid #253746;border-radius:15px;padding:20px;margin-top:16px}}
 .metric{{flex:1;min-width:130px;color:#bed0e0}}b{{display:block;font-size:28px;color:white}}meter{{width:100%}}
 p{{margin:7px 0;color:#bfd0db}}.scroll{{overflow:auto}}table{{width:100%;border-collapse:collapse;white-space:nowrap;margin-top:12px}}
 td,th{{text-align:right;padding:10px 8px;border-top:1px solid #30414f;font-variant-numeric:tabular-nums}}
 th{{color:#9eb8ca;font-size:13px}}td:first-child,th:first-child{{text-align:left}}summary,#stale{{color:#ffcb78;cursor:pointer;margin-top:12px}}
 .risk-facts table{{white-space:normal}}.risk-facts td,.risk-facts th{{text-align:left;vertical-align:top}}.risk-facts td:first-child{{min-width:130px}}
-.decision-sheet table{{white-space:normal}}.decision-sheet td,.decision-sheet th{{text-align:left;vertical-align:top}}
-.decision-sheet li{{color:#bfd0db}}
-</style><header><strong>CRYPTO LAB &nbsp; / &nbsp; SPOT · SIMULAÇÃO LOCAL</strong> Vela de {r["candle"]} UTC</header>
-<div id="stale"></div><script>if(new Date().toISOString().slice(0,10)!==new Date(Date.parse('{r["candle"]}T00:00:00Z')+86400000).toISOString().slice(0,10))
+.decision-sheet table,.portfolios table{{white-space:normal}}.decision-sheet td,.decision-sheet th,.portfolios td,.portfolios th{{text-align:left;vertical-align:top}}
+.decision-sheet li{{color:#bfd0db}}.decision-sheet details summary{{font-size:13px;margin-top:4px}}
+.panel-head .kicker{{color:#77dfca;font-weight:600;margin:0}}.panel-head .reasons{{color:#ffcb78}}
+.health-row{{display:flex;gap:12px;flex-wrap:wrap}}.health-item{{flex:1;min-width:200px;border-left:4px solid #77dfca;padding:6px 12px;background:#0e1b26;border-radius:8px}}
+.health-item.warn{{border-left-color:#ffcb78}}.health-item small{{display:block;color:#9eb8ca}}.health-item span{{color:#eff6fa}}
+ul.triggers{{margin:8px 0 0;padding-left:20px;color:#bfd0db}}
+details.legacy{{margin-top:20px;border:1px dashed #30414f;border-radius:15px;padding:12px 20px}}details.legacy>summary{{font-size:17px;margin-top:0}}
+</style><div id="stale"></div><script>if(new Date().toISOString().slice(0,10)!==new Date(Date.parse('{r["candle"]}T00:00:00Z')+86400000).toISOString().slice(0,10))
 document.getElementById('stale').textContent='Vela desatualizada. Gere o radar novamente antes de interpretar os alvos.'</script>
-<h1>{escape(r["status"])}</h1><small>Referência de {number(r["capital"])} USDT{caption} · Sem execução de ordens ·
-<a href="latest_radar.json">Dados JSON</a></small>{"".join(parts)}</html>"""
+{''.join(parts)}<footer><small>Referência de {number(r["capital"])} USDT{caption} · Sem execução de ordens</small></footer></html>"""
+
+
+def json_safe(value):
+    """Cópia do radar sem NaN nem infinito: valores não finitos viram null, nunca 0."""
+    if isinstance(value, dict):
+        return {k: json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, np.ndarray):
+        return [json_safe(v) for v in value.tolist()]
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return value
 
 
 def publish_radar(out_dir, data, candle, views, state_dir, prices, capital):
@@ -728,7 +810,7 @@ def publish_radar(out_dir, data, candle, views, state_dir, prices, capital):
     from crypto_lab.paper.decisions import attach_decision_sheet
 
     attach_decision_sheet(radar, state_dir, data=data, prices=prices)
-    payload = json.dumps(radar, ensure_ascii=False, indent=2, allow_nan=False)
+    payload = json.dumps(json_safe(radar), ensure_ascii=False, indent=2, allow_nan=False)
     (out_dir / "latest_radar.json").write_text(payload, encoding="utf-8")
     (out_dir / "latest_radar.html").write_text(render_html(radar), encoding="utf-8")
     return radar

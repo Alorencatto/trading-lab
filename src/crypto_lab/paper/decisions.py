@@ -643,7 +643,8 @@ def decision_sheet_markdown(sheet: dict) -> str:
     lines.append("| Decisão | Ação | Estado | Motivo | Vela |")
     lines.append("| --- | --- | --- | --- | --- |")
     for d in sheet["decisions"]:
-        lines.append(f"| {d['topic']} | {d['action']} | {d['state']} | {d['reason']} | {d['candle']} |")
+        # Linha suspensa: mostra a ação da regra, com o estado suspensa ao lado.
+        lines.append(f"| {d['topic']} | {_shown_action(d)} | {d['state']} | {d['reason']} | {d['candle']} |")
     lines.append("")
     for d in sheet["decisions"]:
         lines.append(f"- Evidência · {d['topic']}: " + " ".join(d["evidence"]))
@@ -667,36 +668,41 @@ def decision_sheet_markdown(sheet: dict) -> str:
     return "\n".join(lines) + "\n\n"
 
 
+DELAY_LIMIT_MINUTES = 10.0
+
+
+def _shown_action(d: dict) -> str:
+    """Ação da regra. Quando a linha está suspensa, mostra a ação original marcada como suspensa."""
+    return d.get("suspended_action") or d["action"]
+
+
 def decision_sheet_html(sheet: dict) -> str:
+    """Folha compacta: uma linha por decisão, com evidência em bloco recolhido."""
     suspended = sheet["quality_lock"]["suspended"]
     color = "#ffcb78" if suspended else "#77dfca"
     parts = [
-        f'<section class="decision-sheet" style="border-color:{color}">',
-        f'<h2>{escape(sheet["title"])} · <span style="color:{color}">{escape(sheet["conclusion"])}</span></h2>',
-        f'<p>Vela fechada usada: {escape(sheet["candle"])} (esperada {escape(sheet["expected_candle"])}). {escape(sheet["note"])}</p>',
+        f'<section class="decision-sheet" id="folha-decisoes" style="border-color:{color}">',
+        f'<h2>{escape(sheet["title"])}</h2>',
+        '<div class="scroll"><table class="decisions"><tr><th>Decisão</th><th>Ação</th><th>Motivo</th><th>Estado</th></tr>',
     ]
-    if suspended:
-        parts.append("<p><strong>Motivos da suspensão:</strong></p><ul>")
-        parts.extend(f"<li>{escape(r)}</li>" for r in sheet["quality_lock"]["reasons"])
-        parts.append("</ul>")
     for d in sheet["decisions"]:
         st_color = "#ffcb78" if d["state"] == "suspensa" else "#77dfca"
+        evidence = "".join(f"<li>{escape(e)}</li>" for e in d["evidence"])
         parts.append(
-            '<div class="decision" style="border-top:1px solid #30414f;padding:10px 0">'
-            f'<p><strong>{escape(d["topic"])}</strong> · '
-            f'<span style="color:{st_color}">{escape(d["state"])}</span></p>'
-            f'<p>Ação: {escape(d["action"])}</p>'
-            f'<p>Motivo: {escape(d["reason"])}</p>'
-            f'<p>Vela usada: {escape(d["candle"])}</p>'
-            "<p>Evidência:</p><ul>"
-            + "".join(f"<li>{escape(e)}</li>" for e in d["evidence"])
-            + "</ul></div>"
+            "<tr>"
+            f'<td><strong>{escape(d["topic"])}</strong></td>'
+            f'<td>{escape(_shown_action(d))}'
+            f'<details><summary>Evidência</summary><p>Motivo completo: {escape(d["reason"])}</p>'
+            f'<p>Vela usada: {escape(d["candle"])}</p><ul>{evidence}</ul></details></td>'
+            f'<td>{escape(d["reason"])}</td>'
+            f'<td style="color:{st_color}">{escape(d["state"])}</td>'
+            "</tr>"
         )
-    parts.append("<p><strong>Carteiras consideradas</strong></p><ul>")
-    parts.extend(f"<li>{escape(_portfolio_line(p))}</li>" for p in sheet["portfolios"])
-    parts.append("</ul>")
+    parts.append("</table></div>")
     parts.append(
-        "<p>Entraram na conclusão: "
+        '<details class="sheet-extra"><summary>Carteiras consideradas e contexto</summary><ul>'
+        + "".join(f"<li>{escape(_portfolio_line(p))}</li>" for p in sheet["portfolios"])
+        + "</ul><p>Entraram na conclusão: "
         + escape(", ".join(sheet["included"]) if sheet["included"] else "nenhuma")
         + ".</p>"
     )
@@ -704,6 +710,7 @@ def decision_sheet_html(sheet: dict) -> str:
         parts.append("<p>Ausentes: " + escape(", ".join(sheet["absent"])) + ".</p>")
     if sheet["stale"]:
         parts.append("<p>Desatualizadas: " + escape(", ".join(sheet["stale"])) + ".</p>")
+    parts.append(f'<p>{escape(sheet["note"])}</p>')
     if sheet.get("live_context"):
         ctx = sheet["live_context"]
         parts.append(
@@ -712,5 +719,151 @@ def decision_sheet_html(sheet: dict) -> str:
                 for s, v in ctx["prices"].items()
             )) + "</p>"
         )
-    parts.append("</section>")
+    parts.append("</details></section>")
     return "".join(parts)
+
+
+def panel_header_html(radar: dict) -> str:
+    """Cabeçalho curto: vela usada, estado e motivos da suspensão em uma linha."""
+    sheet = radar.get("decision_sheet")
+    candle = escape(str(radar["candle"]))
+    if sheet is None:
+        state_txt = escape(str(radar.get("status", "")))
+        color = "#77dfca"
+        reasons = list(radar.get("errors") or [])
+        expected = None
+    else:
+        suspended = sheet["quality_lock"]["suspended"]
+        state_txt = escape(sheet["conclusion"])
+        color = "#ffcb78" if suspended else "#77dfca"
+        reasons = list(sheet["quality_lock"]["reasons"]) if suspended else []
+        expected = sheet["expected_candle"]
+    line = f"Vela usada: {candle} UTC"
+    if expected:
+        line += f" · esperada: {escape(str(expected))}"
+    parts = [
+        '<section class="panel-head" id="cabecalho">',
+        '<p class="kicker">CRYPTO LAB / SPOT · SIMULAÇÃO LOCAL · consultivo, sem execução de ordens</p>',
+        f'<h1 style="color:{color}">{state_txt}</h1>',
+        f"<p>{line} · Radar: {escape(str(radar.get('status', '')))}</p>",
+    ]
+    if reasons:
+        parts.append(
+            '<p class="reasons"><strong>Motivos da suspensão:</strong> '
+            + escape(" · ".join(reasons))
+            + "</p>"
+        )
+    parts.append('<p><a href="latest_radar.json">Dados JSON</a></p></section>')
+    return "".join(parts)
+
+
+def _audit_label(p: dict) -> str:
+    if not p.get("present"):
+        return "ausente"
+    return str(p.get("audit") or "sem auditoria")
+
+
+def health_strip_html(radar: dict) -> str:
+    sheet = radar.get("decision_sheet")
+    if sheet is None:
+        return ""
+    used, expected = sheet["candle"], sheet["expected_candle"]
+    candle_ok = used == expected
+    items = [
+        (
+            "Vela",
+            f"usada {escape(used)} · esperada {escape(expected)}",
+            "ok" if candle_ok else "warn",
+        )
+    ]
+    controls = [p for p in sheet["portfolios"] if p.get("role") == "controle"]
+    delays = [p.get("delay_minutes") for p in controls if p.get("delay_minutes") is not None]
+    if delays:
+        worst = max(delays)
+        delay_txt = f"maior atraso {number(worst, 0)} min · limite {DELAY_LIMIT_MINUTES:.0f} min"
+        delay_state = "ok" if worst <= DELAY_LIMIT_MINUTES else "warn"
+    else:
+        delay_txt = f"sem registro de atraso · limite {DELAY_LIMIT_MINUTES:.0f} min"
+        delay_state = "warn"
+    items.append(("Atraso do ciclo", delay_txt, delay_state))
+    audits = " · ".join(f"{escape(p['name'])}: {escape(_audit_label(p))}" for p in controls) or "sem carteiras de controle"
+    audit_ok = bool(controls) and all(p.get("present") and p.get("audit") == "OK" for p in controls)
+    items.append(("Auditoria", audits, "ok" if audit_ok else "warn"))
+    cells = "".join(
+        f'<div class="health-item {st}"><small>{escape(label)}</small><span>{value}</span></div>'
+        for label, value, st in items
+    )
+    return f'<section class="health" id="saude"><h2>Saúde dos dados</h2><div class="health-row">{cells}</div></section>'
+
+
+def _rule_target_text(p: dict) -> str:
+    if not p.get("present"):
+        return "ausente"
+    if p.get("rule_target"):
+        return _weights_text(p["rule_target"]["weights"])
+    hist = p.get("historical_simulation")
+    if hist and hist.get("target") is not None:
+        asset = f" em {hist['asset'].split('/')[0]}" if hist.get("asset") else ""
+        return f"{LABEL_HISTORY}: alvo {pct(hist['target'], 0)}{asset}"
+    return "sem alvo registrado"
+
+
+def _position_text(p: dict) -> str:
+    if not p.get("present"):
+        return "ausente"
+    if p.get("ledger_position"):
+        return p["ledger_position"]["state"]
+    if p.get("ledger"):
+        return p["ledger"]["state"]
+    return "sem posição registrada"
+
+
+def portfolios_table_html(radar: dict) -> str:
+    sheet = radar.get("decision_sheet")
+    if sheet is None:
+        return ""
+    rows = []
+    for p in sheet["portfolios"]:
+        status = p.get("status", "")
+        if p.get("present") and p.get("audit"):
+            status = f"{status} · auditoria {p['audit']}"
+        days = str(p.get("prospective_days", 0)) if p.get("present") else "ausente"
+        rows.append(
+            "<tr>"
+            f"<td>{escape(p['name'])}</td>"
+            f"<td>{escape(_rule_target_text(p))}</td>"
+            f"<td>{escape(_position_text(p))}</td>"
+            f"<td>{escape(status)}</td>"
+            f"<td>{escape(days)}</td>"
+            "</tr>"
+        )
+    return (
+        '<section class="portfolios" id="carteiras"><h2>Carteiras</h2>'
+        f'<p>Alvo da regra e posição simulada no ledger são registros diferentes. Dias prospectivos contam só velas desde {escape(PROSPECTIVE_START)}.</p>'
+        '<div class="scroll"><table><tr><th>Carteira</th><th>Alvo da regra</th><th>Posição simulada</th>'
+        "<th>Estado</th><th>Dias prospectivos</th></tr>"
+        + "".join(rows)
+        + "</table></div></section>"
+    )
+
+
+def triggers_html(radar: dict) -> str:
+    sheet = radar.get("decision_sheet")
+    if sheet is None:
+        return ""
+    triggers = sheet.get("triggers") or []
+    if not triggers:
+        body = "<p>Gatilhos indisponíveis: componente de mercado ausente.</p>"
+    else:
+        body = "<ul class=\"triggers\">" + "".join(
+            f"<li>{escape(t['trigger'])}: nível {number(t['level'])} USDT"
+            + (f" · distância {number(t['distance_pct'])}%" if t.get("distance_pct") is not None else "")
+            + "</li>"
+            for t in triggers
+        ) + "</ul>"
+    return (
+        '<section class="triggers-box" id="gatilhos"><h2>Gatilhos do próximo fechamento</h2>'
+        "<p>Distância positiva indica quanto o fechamento precisa subir para atingir o nível. Observação, não ordem.</p>"
+        + body
+        + "</section>"
+    )
