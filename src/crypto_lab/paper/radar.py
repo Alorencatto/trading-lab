@@ -578,7 +578,13 @@ def sections(r):
 
 
 def radar_markdown(r):
-    lines = [
+    from crypto_lab.paper.decisions import decision_sheet_markdown
+
+    lines = []
+    if "decision_sheet" in r:
+        lines.append(decision_sheet_markdown(r["decision_sheet"]).rstrip("\n"))
+        lines.append("")
+    lines += [
         "## Radar local · " + r["status"],
         "Se houver pendências, suspenda a conclusão operacional. Diferencie alvo de ordem e de posição real.",
     ]
@@ -644,7 +650,12 @@ def render_html(r):
             body.append(
                 f'<div class="metric">{label}<b>{a[key]}/4</b><meter max="4" value="{a[key]}"></meter></div>'
             )
-    parts = ["<aside>" + "".join(body) + "</aside>"]
+    parts = []
+    if "decision_sheet" in r:
+        from crypto_lab.paper.decisions import decision_sheet_html
+
+        parts.append(decision_sheet_html(r["decision_sheet"]))
+    parts.append("<aside>" + "".join(body) + "</aside>")
     chart = trend_chart(r["market"]) if "market" in r else ""
     if chart and "btc_risk" not in r:
         parts.append(chart)
@@ -698,6 +709,8 @@ p{{margin:7px 0;color:#bfd0db}}.scroll{{overflow:auto}}table{{width:100%;border-
 td,th{{text-align:right;padding:10px 8px;border-top:1px solid #30414f;font-variant-numeric:tabular-nums}}
 th{{color:#9eb8ca;font-size:13px}}td:first-child,th:first-child{{text-align:left}}summary,#stale{{color:#ffcb78;cursor:pointer;margin-top:12px}}
 .risk-facts table{{white-space:normal}}.risk-facts td,.risk-facts th{{text-align:left;vertical-align:top}}.risk-facts td:first-child{{min-width:130px}}
+.decision-sheet table{{white-space:normal}}.decision-sheet td,.decision-sheet th{{text-align:left;vertical-align:top}}
+.decision-sheet li{{color:#bfd0db}}
 </style><header><strong>CRYPTO LAB &nbsp; / &nbsp; SPOT · SIMULAÇÃO LOCAL</strong> Vela de {r["candle"]} UTC</header>
 <div id="stale"></div><script>if(new Date().toISOString().slice(0,10)!==new Date(Date.parse('{r["candle"]}T00:00:00Z')+86400000).toISOString().slice(0,10))
 document.getElementById('stale').textContent='Vela desatualizada. Gere o radar novamente antes de interpretar os alvos.'</script>
@@ -712,6 +725,9 @@ def publish_radar(out_dir, data, candle, views, state_dir, prices, capital):
     radar = build_radar(data, candle, views, reports, capital)
     if "reversal" in radar:
         radar["reversal"]["paper"] = read_paper(state_dir / LEDGER)
+    from crypto_lab.paper.decisions import attach_decision_sheet
+
+    attach_decision_sheet(radar, state_dir, data=data, prices=prices)
     payload = json.dumps(radar, ensure_ascii=False, indent=2, allow_nan=False)
     (out_dir / "latest_radar.json").write_text(payload, encoding="utf-8")
     (out_dir / "latest_radar.html").write_text(render_html(radar), encoding="utf-8")

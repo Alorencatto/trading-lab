@@ -26,6 +26,7 @@ PRICE_DRIFT_WARN_PCT = 1.0
 PROMOTION_MIN_DAYS = 60
 PROMOTION_TARGET_MAX_DAYS = 90
 PROMOTION_MAX_AVG_DELAY_MINUTES = 10.0
+PROSPECTIVE_START = "2026-12-28"
 
 
 @dataclass
@@ -891,6 +892,15 @@ def audit_db(
     status = _overall_status(issues)
     continuity_ok = "continuidade_velas" in checks_passed
     days_accumulated = int(len(processed)) if timeframe == "1d" else int(len(processed) // 6)
+    # Janela prospectiva congelada em docs/regra_promocao.md: só velas >= 2026-12-28.
+    # Campo adicional; days_accumulated continua contando todas as velas processadas.
+    prospective_days = len(
+        {
+            str(row["candle_open_utc"])[:10]
+            for row in processed
+            if str(row["candle_open_utc"])[:10] >= PROSPECTIVE_START
+        }
+    )
     delay_ok = avg_delay is not None and avg_delay <= PROMOTION_MAX_AVG_DELAY_MINUTES
     audit_ok = status == "OK"
     pending_criteria: list[str] = []
@@ -909,6 +919,12 @@ def audit_db(
         pending_criteria.append(f"auditoria sem falhas ou avisos (status atual: {status})")
     readiness = {
         "days_accumulated": days_accumulated,
+        "prospective_start": PROSPECTIVE_START,
+        "prospective_days": prospective_days,
+        "prospective_note": (
+            "Somente velas >= 2026-12-28 contam para promoção. "
+            "Cumprir os critérios não ativa o modo live."
+        ),
         "min_days_required": PROMOTION_MIN_DAYS,
         "target_days_max": PROMOTION_TARGET_MAX_DAYS,
         "avg_delay_minutes": round(avg_delay, 2) if avg_delay is not None else None,
